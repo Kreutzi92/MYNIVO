@@ -62,3 +62,17 @@ export function useShoppingLists() {
     },
   });
 }
+
+/** Mitglieder des aktiven Haushalts (für Avatare in der Übersicht). */
+export function useHouseholdMembers() {
+  const p = useDataParams();
+  return useQuery({
+    queryKey: ["household-members", p.householdId],
+    enabled: !!p.householdId,
+    queryFn: async () => {
+      const { data, error } = await createClient().rpc("household_directory", { p_household: p.householdId! });
+      if (error) throw error;
+      return (data ?? []).map((m) => ({ id: m.user_id, name: m.first_name || m.display_name || "Mitglied", color: m.color }));
+    },
+  });
+}

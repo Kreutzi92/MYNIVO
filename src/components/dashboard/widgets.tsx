@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { createContext, useContext } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, CalendarDays, CheckCircle2, Droplets, Footprints, HeartPulse, Moon, PiggyBank,
-  Scale, ShoppingCart, Sparkles, Timer, TrendingDown, Utensils, Wallet, AlertTriangle, Cake, Baby, Landmark,
+  ChevronRight, Scale, ShoppingCart, Sparkles, Timer, TrendingDown, Utensils, Wallet, AlertTriangle, Cake, Baby, Landmark,
 } from "lucide-react";
 import { formatCents } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
@@ -11,26 +12,47 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Progress, Ring } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { widgetDef } from "@/lib/widgets";
 import { MoodQuick } from "./mood-quick";
 import { Sparkline } from "./sparkline";
 
 type Ctx = { data: DashboardData; scope: "me" | "family"; userId: string };
 
+/** Farbton je Bereich – auf einen Blick erkennbar, was wozu gehört. */
+const ToneCtx = createContext("text-primary bg-primary-soft");
+const GROUP_TONE: Record<string, string> = {
+  Finanzen: "text-success bg-success-soft",
+  Gesundheit: "text-danger bg-danger-soft",
+  Organisation: "text-info bg-info-soft",
+  Familie: "text-primary bg-primary-soft",
+};
+
 function W({ title, href, icon: Icon, children, className, right }: {
   title: string; href?: string; icon: typeof Wallet; children: React.ReactNode; className?: string; right?: React.ReactNode;
 }) {
+  const tone = useContext(ToneCtx);
   return (
-    <section className={cn("flex h-full flex-col rounded-[var(--radius-card)] border border-line/60 bg-card p-5 shadow-soft", className)} aria-label={title}>
+    <section className={cn("glass-card flex h-full flex-col rounded-[var(--radius-card)] p-4 lg:p-5", className)} aria-label={title}>
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[13px] font-medium text-muted">
-          <Icon className="size-4" aria-hidden /> {title}
+        <h2 className="flex min-w-0 items-center gap-2.5 text-[14.5px] font-semibold tracking-tight">
+          <span className={cn("grid size-8 shrink-0 place-items-center rounded-xl", tone)}><Icon className="size-4" aria-hidden /></span>
+          <span className="truncate">{title}</span>
         </h2>
-        {right ?? (href && <Link href={href} className="text-[12px] font-medium text-primary hover:underline">Alle</Link>)}
+        {right ?? (href && (
+          <Link href={href} aria-label={`${title} öffnen`} className="grid size-8 shrink-0 place-items-center rounded-full bg-field text-muted transition hover:text-fg active:scale-90">
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        ))}
       </header>
       <div className="flex-1">{children}</div>
     </section>
   );
 }
+
+/** Freundlicher Leerzustand innerhalb eines Widgets. */
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <p className="rounded-2xl bg-field/70 px-3.5 py-3 text-[13px] text-muted">{children}</p>
+);
 
 const Big = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <p className={cn("text-[28px] font-semibold leading-none tracking-tight num", className)}>{children}</p>
@@ -43,7 +65,12 @@ function NoFinance() {
 const time = (d: Date) => d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
 const dayLabel = (d: Date) => d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" });
 
-export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
+export function renderWidget(type: string, ctx: Ctx): React.ReactNode {
+  const tone = GROUP_TONE[widgetDef(type)?.group ?? ""] ?? GROUP_TONE.Familie;
+  return <ToneCtx.Provider value={tone}>{renderInner(type, ctx)}</ToneCtx.Provider>;
+}
+
+function renderInner(type: string, { data }: Ctx): React.ReactNode {
   const f = data.finance;
   switch (type) {
     case "finance.free":
@@ -97,7 +124,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       return (
         <W title="Nächste Abbuchungen" href="/finanzen/fixkosten" icon={Timer}>
           {!f || (f.obligations.length === 0 && f.overdue.length === 0) ? (
-            <p className="text-[13px] text-muted">Keine offenen Fixkosten bis Monatsende.</p>
+            <Empty>Keine offenen Fixkosten bis Monatsende.</Empty>
           ) : (
             <ul className="space-y-2.5">
               {f.overdue.slice(0, 2).map((o) => (
@@ -120,7 +147,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const t = f ? expectedTotals(f.expected, f.today) : null;
       return (
         <W title="Erwartete Einnahmen" href="/finanzen/erwartet" icon={ArrowDownLeft}>
-          {!t || t.open_cents === 0 ? <p className="text-[13px] text-muted">Keine offenen Eingänge.</p> : (
+          {!t || t.open_cents === 0 ? <Empty>Keine offenen Eingänge.</Empty> : (
             <>
               <Big className="text-[22px]">{formatCents(t.open_cents)}</Big>
               <p className="mt-2 text-[12px] text-muted">Nicht im verfügbaren Geld enthalten{t.overdue.length ? ` · ${t.overdue.length} überfällig` : ""}</p>
@@ -141,7 +168,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const r = f?.month_stats.savings_rate;
       return (
         <W title="Sparquote" icon={PiggyBank}>
-          {r === null || r === undefined ? <p className="text-[13px] text-muted">Noch keine Einnahmen in diesem Monat.</p> : (
+          {r === null || r === undefined ? <Empty>Noch keine Einnahmen in diesem Monat.</Empty> : (
             <div className="flex items-center gap-4">
               <Ring value={Math.max(0, r * 100)} tone={r >= 0.1 ? "success" : r >= 0 ? "warning" : "danger"} size={64}>{Math.round(r * 100)} %</Ring>
               <p className="text-[13px] text-muted">vom Einkommen nicht ausgegeben</p>
@@ -157,7 +184,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const latest = debts.map((d) => d.projection.payoff_date).filter(Boolean).sort().at(-1);
       return (
         <W title="Schulden" href="/finanzen/schulden" icon={Landmark}>
-          {!debts.length ? <p className="text-[13px] text-muted">Keine offenen Schulden erfasst.</p> : (
+          {!debts.length ? <Empty>Keine offenen Schulden erfasst.</Empty> : (
             <>
               <Big className="text-[22px]">{formatCents(rem)}</Big>
               <Progress className="mt-3" value={orig ? ((orig - rem) / orig) * 100 : 0} tone="success" label="Tilgungsfortschritt" />
@@ -172,7 +199,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const budgets = f?.budgets ?? [];
       return (
         <W title={type === "family.budget" ? "Haushaltsbudget" : "Budgets"} href="/finanzen/budgets" icon={Wallet}>
-          {!budgets.length ? <p className="text-[13px] text-muted">Noch keine Budgets angelegt.</p> : (
+          {!budgets.length ? <Empty>Noch keine Budgets angelegt.</Empty> : (
             <ul className="space-y-3">
               {budgets.slice(0, 4).map((b) => (
                 <li key={b.id}>
@@ -193,7 +220,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const goals = f?.savings ?? [];
       return (
         <W title="Sparziele" href="/finanzen/sparziele" icon={PiggyBank}>
-          {!goals.length ? <p className="text-[13px] text-muted">Noch keine Sparziele.</p> : (
+          {!goals.length ? <Empty>Noch keine Sparziele.</Empty> : (
             <ul className="space-y-3">
               {goals.slice(0, 3).map((g) => (
                 <li key={g.id}>
@@ -217,7 +244,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const title = type === "org.today" ? "Heute" : type === "family.kids" ? "Kindertermine" : "Nächste 7 Tage";
       return (
         <W title={title} href="/kalender" icon={type === "family.kids" ? Baby : CalendarDays}>
-          {!occ.length ? <p className="text-[13px] text-muted">{type === "org.today" ? "Keine Termine heute. Genieß den Tag." : "Keine Termine."}</p> : (
+          {!occ.length ? <Empty>{type === "org.today" ? "Keine Termine heute. Genieß den Tag." : "Keine Termine."}</Empty> : (
             <ul className="space-y-2">
               {occ.slice(0, 6).map((o) => (
                 <li key={o.key} className="flex items-center gap-3">
@@ -238,7 +265,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const tasks = type === "family.chores" ? data.tasks.filter((t) => t.chore_id || t.assignee_id) : data.tasks;
       return (
         <W title={type === "family.chores" ? "Gemeinsame Aufgaben" : "Offene Aufgaben"} href="/aufgaben" icon={CheckCircle2}>
-          {!tasks.length ? <p className="text-[13px] text-muted">Alles erledigt.</p> : (
+          {!tasks.length ? <Empty>Alles erledigt.</Empty> : (
             <ul className="space-y-2">
               {tasks.slice(0, 6).map((t) => {
                 const overdue = t.due_at && t.due_at.slice(0, 10) < data.today;
@@ -269,7 +296,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const open = l?.shopping_items.filter((i) => !i.checked) ?? [];
       return (
         <W title={l?.name ?? "Einkaufsliste"} href="/einkaufen" icon={ShoppingCart} right={l ? <Badge tone="primary">{open.length} offen</Badge> : undefined}>
-          {!l ? <p className="text-[13px] text-muted">Noch keine Einkaufsliste.</p> : !open.length ? <p className="text-[13px] text-muted">Alles eingekauft.</p> : (
+          {!l ? <Empty>Noch keine Einkaufsliste.</Empty> : !open.length ? <Empty>Alles eingekauft.</Empty> : (
             <ul className="columns-2 gap-4 text-[14px]">
               {open.slice(0, 10).map((i) => <li key={i.id} className="truncate py-0.5">{i.name}{i.quantity !== 1 && <span className="text-muted num"> · {String(i.quantity).replace(".", ",")}{i.unit ? ` ${i.unit}` : ""}</span>}</li>)}
             </ul>
@@ -289,7 +316,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
         .sort((a, b) => a.next.localeCompare(b.next));
       return (
         <W title="Geburtstage" icon={Cake}>
-          {!upcoming.length ? <p className="text-[13px] text-muted">Keine Geburtstage hinterlegt.</p> : (
+          {!upcoming.length ? <Empty>Keine Geburtstage hinterlegt.</Empty> : (
             <ul className="space-y-1.5 text-[14px]">{upcoming.slice(0, 4).map((u) => <li key={u.name} className="flex justify-between"><span>{u.name}</span><span className="text-muted num">{formatDate(u.next)}</span></li>)}</ul>
           )}
         </W>
@@ -299,7 +326,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const slots: Record<string, string> = { breakfast: "Frühstück", lunch: "Mittag", dinner: "Abendessen", snack: "Snack" };
       return (
         <W title="Essensplan" href="/essen" icon={Utensils}>
-          {!data.meals.length ? <p className="text-[13px] text-muted">Noch nichts geplant.</p> : (
+          {!data.meals.length ? <Empty>Noch nichts geplant.</Empty> : (
             <ul className="space-y-1.5 text-[14px]">
               {data.meals.slice(0, 5).map((m) => (
                 <li key={m.id} className="flex justify-between gap-2"><span className="truncate">{m.recipe?.title ?? m.title}</span><span className="shrink-0 text-[12px] text-muted">{formatDate(m.plan_date).slice(0, 6)} · {slots[m.slot]}</span></li>
@@ -319,7 +346,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const moods = data.moods;
       return (
         <W title="Stimmung & Energie" href="/gesundheit" icon={Sparkles}>
-          {!moods.length ? <p className="text-[13px] text-muted">Noch keine Check-ins.</p> : (
+          {!moods.length ? <Empty>Noch keine Check-ins.</Empty> : (
             <Sparkline points={moods.map((m) => ({ x: m.entry_date, y: m.mood }))} secondary={moods.map((m) => ({ x: m.entry_date, y: m.energy ?? null }))} min={1} max={5} />
           )}
         </W>
@@ -339,7 +366,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
       const bp = type === "health.vitals" ? data.health.find((h) => h.metric === "blood_pressure") : null;
       return (
         <W title={title} href="/gesundheit" icon={icon}>
-          {!latest && !bp ? <p className="text-[13px] text-muted">Noch kein Wert erfasst.</p> : (
+          {!latest && !bp ? <Empty>Noch kein Wert erfasst.</Empty> : (
             <>
               {latest && <Big className="text-[24px]">{Number(latest.value).toLocaleString("de-DE")}{unit}</Big>}
               {bp && <p className="mt-1 text-[13px] text-muted num">Blutdruck {Number(bp.value)}/{Number(bp.value2)}</p>}

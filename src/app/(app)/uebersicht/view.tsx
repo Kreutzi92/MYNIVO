@@ -3,8 +3,7 @@ import { useDashboardData, useDashboardLayout } from "@/lib/data/hooks";
 import { useDataParams } from "@/components/providers/app-data";
 import { renderWidget } from "@/components/dashboard/widgets";
 import { DashboardGrid } from "@/components/dashboard/grid";
-import { Greeting } from "@/components/dashboard/greeting";
-import { ScopeBadge } from "@/components/shell/page-header";
+import { DashboardHero } from "@/components/dashboard/hero";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { LoadError } from "@/components/shell/load-error";
 import { DEFAULT_WIDGETS, widgetDef } from "@/lib/widgets";
@@ -24,12 +23,7 @@ export function DashboardView() {
   const visible = widgets.filter((w) => !w.hidden).map((w) => w.widget_type);
   const { data, isError } = useDashboardData(layout.data ? visible : []);
 
-  const header = (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <Greeting name={p.firstName} timeZone={p.timezone} />
-      <ScopeBadge scope={scope} householdName={p.householdName} />
-    </div>
-  );
+  const header = <DashboardHero scope={scope} />;
   if (layout.isError || isError) return <div>{header}<LoadError /></div>;
   if (!layout.data || (visible.length > 0 && !data)) return <div>{header}<PageSkeleton header={false} /></div>;
 
