@@ -11,7 +11,7 @@ export default async function FinanceLayout({ children }: LayoutProps<"/finanzen
         <p className="rounded-2xl bg-field p-6 text-[14px] text-muted">Die Haushaltsfinanzen sind für deine Rolle nicht freigegeben.</p>
       ) : (
         <>
-          <FinanceTabs family={ctx.scope === "family"} />
+          <FinanceTabs />
           {children}
         </>
       )}

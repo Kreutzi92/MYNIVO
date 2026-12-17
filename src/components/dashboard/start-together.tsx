@@ -29,7 +29,7 @@ export function StartTogether() {
     { key: "shop", show: has("shopping"), done: s.items > 0, icon: ShoppingCart, title: "Ersten Artikel auf die Einkaufsliste", text: "Alle sehen Änderungen sofort – auch im Laden.", href: "/einkaufen?neu=artikel" },
     { key: "event", show: has("calendar"), done: s.events > 0, icon: CalendarPlus, title: "Ersten gemeinsamen Termin eintragen", text: "Zum Beispiel den nächsten Familienabend.", href: "/kalender?neu=termin" },
     { key: "account", show: has("finance"), done: s.accounts > 0, icon: Wallet, title: "Gemeinsames Konto anlegen", text: "Haushaltskasse oder Gemeinschaftskonto.", href: "/finanzen/konten?neu=konto" },
-    { key: "budget", show: has("finance"), done: s.budgets > 0, icon: PiggyBank, title: "Haushaltsbudget festlegen", text: "Zum Beispiel 600 € im Monat für Lebensmittel.", href: "/finanzen/budgets" },
+    { key: "budget", show: has("finance"), done: s.budgets > 0, icon: PiggyBank, title: "Haushaltsbudget festlegen", text: "Zum Beispiel 600 € im Monat für Lebensmittel.", href: "/finanzen/budgets?neu=budget" },
   ].filter((x) => x.show);
   const doneCount = steps.filter((x) => x.done).length;
   if (!steps.length || doneCount === steps.length) return null;
