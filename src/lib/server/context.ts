@@ -1,0 +1,86 @@
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
+
+export type Scope = "me" | "family";
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type Settings = Database["public"]["Tables"]["user_settings"]["Row"];
+export type Role = Database["public"]["Enums"]["member_role"];
+export type Membership = {
+  household_id: string;
+  role: Role;
+  color: string;
+  household: { id: string; name: string; type: Database["public"]["Enums"]["household_type"]; finance_model: Database["public"]["Enums"]["finance_model"] };
+};
+
+export const ROLE_LEVEL: Record<Role, number> = { owner: 5, admin: 4, adult: 3, teen: 2, child: 1, guest: 0 };
+export const ROLE_LABEL: Record<Role, string> = {
+  owner: "Eigentümer", admin: "Administrator", adult: "Erwachsener", teen: "Jugendlicher", child: "Kind", guest: "Gast",
+};
+
+/** Validierter Nutzer (Signaturprüfung des JWT) – pro Anfrage einmal. */
+export const getUser = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  return data.user;
+});
+
+export async function requireUser() {
+  const user = await getUser();
+  if (!user) redirect("/anmelden");
+  return user;
+}
+
+export const getAppContext = cache(async () => {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [{ data: profile }, { data: settings }, { data: memberships }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.from("user_settings").select("*").eq("user_id", user.id).single(),
+    supabase
+      .from("household_members")
+      .select("household_id, role, color, household:households(id, name, type, finance_model)")
+      .eq("user_id", user.id)
+      .eq("status", "active"),
+  ]);
+  if (!profile || !settings) redirect("/anmelden");
+  const ms = (memberships ?? []) as unknown as Membership[];
+  const active = ms.find((m) => m.household_id === settings.active_household_id) ?? ms[0] ?? null;
+  const jar = await cookies();
+  const requested = jar.get("mynivo-scope")?.value === "family" ? "family" : "me";
+  const scope: Scope = requested === "family" && active ? "family" : "me";
+  return {
+    supabase,
+    user,
+    profile,
+    settings,
+    memberships: ms,
+    household: active,
+    householdId: active?.household_id ?? null,
+    role: active?.role ?? null,
+    level: active ? ROLE_LEVEL[active.role] : -1,
+    scope,
+    displayName: profile.display_name || profile.first_name || user.email?.split("@")[0] || "",
+  };
+});
+
+export type AppContext = Awaited<ReturnType<typeof getAppContext>>;
+
+/** Filter für teilbare Tabellen je nach Bereich. */
+export function scopeFilter<Q extends { is: (c: string, v: null) => Q; eq: (c: string, v: string) => Q }>(
+  q: Q, ctx: Pick<AppContext, "scope" | "householdId" | "user">,
+): Q {
+  if (ctx.scope === "family" && ctx.householdId) return q.eq("household_id", ctx.householdId);
+  return q.is("household_id", null);
+}
+
+/** Sichtbarkeitsfelder für neue Datensätze im aktuellen Bereich. */
+export function ownership(ctx: Pick<AppContext, "scope" | "householdId" | "user">, visibility?: "household" | "members") {
+  if (ctx.scope === "family" && ctx.householdId) {
+    return { owner_id: ctx.user.id, household_id: ctx.householdId, visibility: visibility ?? ("household" as const) };
+  }
+  return { owner_id: ctx.user.id, household_id: null, visibility: "private" as const };
+}

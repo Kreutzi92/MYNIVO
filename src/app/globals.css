@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   MYNIVO Designsystem – Tokens
+   ------------------------------------------------------------------ */
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --card-2: #fafbfc;
+  --fg: #17191c;
+  --muted: #70757d;
+  --line: #e6e8ec;
+  --line-strong: #d5d8de;
+  --field: #f1f2f5;
+  --primary: #6366f1;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --primary-fg: #ffffff;
+  --primary-soft: #eef0ff;
+  --success: #10b981;
+  --success-soft: #e7f8f1;
+  --warning: #f59e0b;
+  --warning-soft: #fef5e6;
+  --danger: #ef4444;
+  --danger-soft: #fdecec;
+  --info: #3b82f6;
+  --info-soft: #ebf2fe;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 1px rgb(16 24 40 / 0.03);
+  --shadow-md: 0 4px 16px -4px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 24px 48px -12px rgb(16 24 40 / 0.18);
+  --glass: rgb(255 255 255 / 0.72);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b0d10;
+  --card: #16191e;
+  --card-2: #1b1f25;
+  --fg: #f5f7fa;
+  --muted: #9ca3af;
+  --line: #262a31;
+  --line-strong: #323741;
+  --field: #1f2329;
+  --primary: #7c7ff3;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --primary-fg: #ffffff;
+  --primary-soft: #23244a;
+  --success-soft: #0f2b22;
+  --warning-soft: #2e2410;
+  --danger-soft: #331717;
+  --info-soft: #14233d;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  --glass: rgb(22 25 30 / 0.72);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-field: var(--field);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-card: 20px;
+  --radius-xl2: 16px;
+  --shadow-soft: var(--shadow-sm);
+  --shadow-float: var(--shadow-md);
+  --shadow-pop: var(--shadow-lg);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Tabellarische Ziffern für Beträge */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  letter-spacing: -0.01em;
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* Sichtbarer Fokus (WCAG 2.2: 2.4.7 / 2.4.13) */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0px);
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--field);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  animation: shimmer 1.4s infinite;
+}
+.dark .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Native Date-Picker im Dark Mode */
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="time"]::-webkit-calendar-picker-indicator,
+.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Belegt-Zeiten anderer Mitglieder: schraffiert, ohne Farbe als einzige Information */
+.busy-hatch {
+  background-color: var(--field);
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in oklab, var(--muted) 18%, transparent) 6px 8px);
+  border: 1px dashed var(--line);
+}
+
+/* Rechtstexte */
+.prose-legal { font-size: 15px; line-height: 1.65; }
+.prose-legal h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 1rem; }
+.prose-legal h2 { font-size: 17px; font-weight: 600; margin: 1.75rem 0 0.5rem; }
+.prose-legal p, .prose-legal ul { margin: 0.5rem 0; color: var(--fg); }
+.prose-legal ul { list-style: disc; padding-left: 1.25rem; }
+.prose-legal li { margin: 0.25rem 0; }
+.prose-legal a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.prose-legal code { font-size: 0.9em; }

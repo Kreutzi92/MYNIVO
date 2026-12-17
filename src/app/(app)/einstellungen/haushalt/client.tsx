@@ -1,0 +1,264 @@
+"use client";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Copy, Crown, Link2, LogOut, Plus, Trash2, UserMinus, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ActionForm, SubmitButton, fieldError } from "@/components/forms/form-kit";
+import { ActionButton } from "@/components/forms/dialogs";
+import { notify } from "@/components/forms/row-actions";
+import { Avatar } from "@/components/shell/avatar";
+import { setActiveHousehold } from "@/app/(app)/shell-actions";
+import { formatDateTime } from "@/lib/tz";
+import { SettingsCard } from "../client";
+import {
+  changeRole, createHousehold, createInvite, deleteHousehold, joinHousehold, leaveHousehold,
+  removeMember, renameHousehold, revokeInvite, transferOwnership,
+} from "../actions";
+
+type Role = "owner" | "admin" | "adult" | "teen" | "child" | "guest";
+type Props = {
+  meId: string;
+  households: { id: string; name: string; role: string }[];
+  active: { id: string; name: string; type: string; role: Role; level: number } | null;
+  members: { id: string; name: string; color: string; role: Role; roleLabel: string }[];
+  invites: { id: string; code: string; role: Role; expires_at: string; max_uses: number; use_count: number; revoked_at: string | null }[];
+};
+
+const ROLE_OPTIONS: { value: Exclude<Role, "owner">; label: string; hint: string }[] = [
+  { value: "admin", label: "Administrator", hint: "Verwaltet Mitglieder und Einstellungen" },
+  { value: "adult", label: "Erwachsener", hint: "Voller Zugriff auf gemeinsame Inhalte" },
+  { value: "teen", label: "Jugendlicher", hint: "Eingeschränkt, keine Finanzen & Dokumente" },
+  { value: "child", label: "Kind", hint: "Aufgaben, Kalender, Einkauf" },
+  { value: "guest", label: "Gast", hint: "Nur lesen, keine sensiblen Bereiche" },
+];
+const TYPE_LABEL: Record<string, string> = { single: "Single", couple: "Paar", family: "Familie", flatshare: "WG", patchwork: "Patchwork" };
+
+export function HouseholdSettings({ meId, households, active, members, invites }: Props) {
+  const isAdmin = (active?.level ?? -1) >= 4;
+  const isOwner = active?.role === "owner";
+  return (
+    <>
+      {households.length > 1 && <SwitchCard households={households} activeId={active?.id ?? null} />}
+
+      {active ? (
+        <>
+          <SettingsCard title={active.name} description={`${TYPE_LABEL[active.type] ?? active.type} · deine Rolle: ${members.find((m) => m.id === meId)?.roleLabel ?? "–"}`}>
+            {isAdmin && (
+              <ActionForm action={renameHousehold} className="flex items-end gap-2" resetOnSuccess={false}>
+                {(s) => (
+                  <>
+                    <input type="hidden" name="id" value={active.id} />
+                    <Field label="Name des Haushalts" htmlFor="hh-name" error={fieldError(s, "name")} className="flex-1">
+                      <Input id="hh-name" name="name" defaultValue={active.name} maxLength={80} required />
+                    </Field>
+                    <SubmitButton variant="secondary">Umbenennen</SubmitButton>
+                  </>
+                )}
+              </ActionForm>
+            )}
+          </SettingsCard>
+
+          <SettingsCard title="Mitglieder" description={`${members.length} ${members.length === 1 ? "Person" : "Personen"}`}>
+            <ul className="divide-y divide-line">
+              {members.map((m) => (
+                <MemberRow key={m.id} m={m} me={m.id === meId} householdId={active.id} canManage={isAdmin && m.role !== "owner" && m.id !== meId} canTransfer={isOwner && m.id !== meId && m.role !== "child" && m.role !== "guest"} />
+              ))}
+            </ul>
+          </SettingsCard>
+
+          {isAdmin && <Invites householdId={active.id} invites={invites} />}
+
+          <SettingsCard title="Haushalt verlassen oder löschen" className="border-danger/30">
+            <div className="flex flex-wrap gap-2">
+              {!isOwner && (
+                <ActionButton variant="secondary" confirm={`„${active.name}“ wirklich verlassen? Deine privaten Inhalte bleiben erhalten, gemeinsame Inhalte bleiben im Haushalt.`} run={() => leaveHousehold(active.id)}>
+                  <LogOut /> Haushalt verlassen
+                </ActionButton>
+              )}
+              {isOwner && <DeleteHousehold id={active.id} name={active.name} />}
+            </div>
+            {isOwner && members.length > 1 && (
+              <p className="mt-3 text-sm text-muted">Um den Haushalt zu verlassen, übertrage zuerst die Eigentümerschaft an ein erwachsenes Mitglied.</p>
+            )}
+          </SettingsCard>
+        </>
+      ) : (
+        <SettingsCard title="Noch kein gemeinsamer Haushalt" description="Gründe einen Haushalt oder tritt mit einem Einladungscode bei. Deine privaten Daten bleiben privat.">
+          <p className="text-sm text-muted">Du nutzt MYNIVO aktuell allein in „Mein Bereich“.</p>
+        </SettingsCard>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <SettingsCard title="Neuen Haushalt gründen" className="mb-0">
+          <ActionForm action={createHousehold} className="space-y-3">
+            {(s) => (
+              <>
+                <Field label="Name" htmlFor="new-name" error={fieldError(s, "name")}><Input id="new-name" name="name" placeholder="z. B. Familie Sonnberg" required /></Field>
+                <Field label="Art" htmlFor="new-type">
+                  <Select id="new-type" name="type" defaultValue="family">
+                    <option value="couple">Paar</option><option value="family">Familie</option>
+                    <option value="flatshare">WG</option><option value="patchwork">Patchwork</option>
+                  </Select>
+                </Field>
+                <SubmitButton><Plus /> Gründen</SubmitButton>
+              </>
+            )}
+          </ActionForm>
+        </SettingsCard>
+        <SettingsCard title="Haushalt beitreten" className="mb-0">
+          <ActionForm action={joinHousehold} className="space-y-3">
+            {(s) => (
+              <>
+                <Field label="Einladungscode" htmlFor="join-code" error={fieldError(s, "code")} hint="8 Zeichen, vom Admin des Haushalts">
+                  <Input id="join-code" name="code" maxLength={9} autoCapitalize="characters" className="text-center tracking-[0.3em] uppercase num" required />
+                </Field>
+                <SubmitButton variant="secondary">Beitreten</SubmitButton>
+              </>
+            )}
+          </ActionForm>
+        </SettingsCard>
+      </div>
+    </>
+  );
+}
+
+function SwitchCard({ households, activeId }: { households: Props["households"]; activeId: string | null }) {
+  const [pending, start] = useTransition();
+  return (
+    <SettingsCard title="Aktiver Haushalt" description="„Unsere Familie“ zeigt immer den aktiven Haushalt.">
+      <div className="flex flex-wrap gap-2">
+        {households.map((h) => (
+          <Button key={h.id} size="sm" variant={h.id === activeId ? "primary" : "secondary"} disabled={pending || h.id === activeId}
+            onClick={() => start(async () => { await setActiveHousehold(h.id); toast.success(`„${h.name}“ ist jetzt aktiv.`); })}>
+            {h.id === activeId && <Check />} {h.name} <span className="text-xs opacity-70">· {h.role}</span>
+          </Button>
+        ))}
+      </div>
+    </SettingsCard>
+  );
+}
+
+function MemberRow({ m, me, householdId, canManage, canTransfer }: { m: Props["members"][number]; me: boolean; householdId: string; canManage: boolean; canTransfer: boolean }) {
+  const [pending, start] = useTransition();
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-3">
+      <Avatar name={m.name} color={m.color} size={36} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{m.name}{me && <span className="text-muted"> (du)</span>}</p>
+        {!canManage && <p className="text-sm text-muted">{m.role === "owner" && <Crown className="mr-1 inline size-3.5" />}{m.roleLabel}</p>}
+      </div>
+      {canManage && (
+        <Select aria-label={`Rolle von ${m.name}`} value={m.role} disabled={pending} className="w-auto"
+          onChange={(e) => { const role = e.target.value; start(async () => { notify(await changeRole(householdId, m.id, role)); }); }}>
+          {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+        </Select>
+      )}
+      {canTransfer && (
+        <ActionButton size="sm" variant="ghost" title="Eigentümerschaft übertragen" confirm={`${m.name} wird Eigentümer:in. Du wirst Administrator. Fortfahren?`} run={() => transferOwnership(householdId, m.id)}>
+          <Crown /> <span className="sr-only md:not-sr-only">Übertragen</span>
+        </ActionButton>
+      )}
+      {canManage && (
+        <ActionButton size="sm" variant="ghost" className="text-danger" aria-label={`${m.name} entfernen`} confirm={`${m.name} aus dem Haushalt entfernen? Gemeinsame Inhalte bleiben im Haushalt.`} run={() => removeMember(householdId, m.id)}>
+          <UserMinus />
+        </ActionButton>
+      )}
+    </li>
+  );
+}
+
+function Invites({ householdId, invites }: { householdId: string; invites: Props["invites"] }) {
+  const [role, setRole] = useState<Exclude<Role, "owner">>("adult");
+  const [ttl, setTtl] = useState(72);
+  const [uses, setUses] = useState(1);
+  const [created, setCreated] = useState<{ code: string; link: string } | null>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+
+  const create = () => start(async () => {
+    const r = await createInvite(householdId, role, ttl, uses);
+    if (!r.ok) { toast.error(r.error); return; }
+    setCreated({ code: r.data!.code, link: `${window.location.origin}/einladung/${r.data!.token}` });
+    router.refresh();
+  });
+  const copy = async (text: string, what: string) => {
+    try { await navigator.clipboard.writeText(text); toast.success(`${what} kopiert.`); } catch { toast.error("Kopieren nicht möglich."); }
+  };
+
+  return (
+    <SettingsCard title="Einladungen" description="Codes und Links sind zeitlich begrenzt. Der Link ist nur jetzt sichtbar – wir speichern ihn nicht im Klartext.">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Rolle" htmlFor="inv-role">
+          <Select id="inv-role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
+            {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </Select>
+        </Field>
+        <Field label="Gültig für" htmlFor="inv-ttl">
+          <Select id="inv-ttl" value={ttl} onChange={(e) => setTtl(Number(e.target.value))}>
+            <option value={24}>24 Stunden</option><option value={72}>3 Tage</option><option value={168}>7 Tage</option><option value={720}>30 Tage</option>
+          </Select>
+        </Field>
+        <Field label="Nutzungen" htmlFor="inv-uses">
+          <Select id="inv-uses" value={uses} onChange={(e) => setUses(Number(e.target.value))}>
+            {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n}×</option>)}
+          </Select>
+        </Field>
+      </div>
+      <p className="mt-2 text-sm text-muted">{ROLE_OPTIONS.find((r) => r.value === role)?.hint}</p>
+      <Button className="mt-3" onClick={create} disabled={pending}><Plus /> Einladung erstellen</Button>
+
+      {created && (
+        <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-4" role="status">
+          <p className="text-sm text-muted">Einladungscode</p>
+          <div className="flex items-center gap-2">
+            <span className="num text-2xl font-semibold tracking-[0.3em]" data-testid="invite-code">{created.code}</span>
+            <Button size="icon" variant="ghost" aria-label="Code kopieren" onClick={() => copy(created.code, "Code")}><Copy /></Button>
+          </div>
+          <Button size="sm" variant="secondary" className="mt-2" onClick={() => copy(created.link, "Link")}><Link2 /> Einladungslink kopieren</Button>
+        </div>
+      )}
+
+      {invites.length > 0 && (
+        <ul className="mt-4 divide-y divide-line">
+          {invites.map((i) => (
+            <li key={i.id} className="flex items-center gap-3 py-2 text-sm">
+              <span className="num font-medium tracking-widest">{i.code}</span>
+              <Badge>{ROLE_OPTIONS.find((r) => r.value === i.role)?.label ?? i.role}</Badge>
+              <span className="flex-1 text-muted">bis {formatDateTime(i.expires_at)} · {i.use_count}/{i.max_uses}</span>
+              <ActionButton size="sm" variant="ghost" aria-label={`Einladung ${i.code} widerrufen`} run={() => revokeInvite(i.id)}><Trash2 /></ActionButton>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingsCard>
+  );
+}
+
+function DeleteHousehold({ id, name }: { id: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [pending, start] = useTransition();
+  return (
+    <>
+      <Button variant="danger" onClick={() => setOpen(true)}><Trash2 /> Haushalt löschen</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent title="Haushalt löschen" description="Alle gemeinsamen Inhalte (Kalender, Listen, Finanzen, Dokumente des Haushalts) werden endgültig gelöscht. Private Inhalte aller Mitglieder bleiben erhalten.">
+          <Field label={`Zur Bestätigung „${name}“ eingeben`} htmlFor="del-hh">
+            <Input id="del-hh" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+          </Field>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>Abbrechen</Button>
+            <Button variant="danger" disabled={confirm.trim() !== name || pending}
+              onClick={() => start(async () => { if (notify(await deleteHousehold(id, confirm.trim()))) setOpen(false); })}>
+              Endgültig löschen
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
