@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePendingPath } from "./use-pending-path";
 import { useEffect, useState } from "react";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
@@ -8,7 +8,7 @@ import { NAV, type ModuleKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 export function Sidebar({ items }: { items: ModuleKey[] }) {
-  const path = usePathname();
+  const [path, mark] = usePendingPath();
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- einmaliges Lesen der lokalen Präferenz
@@ -30,7 +30,7 @@ export function Sidebar({ items }: { items: ModuleKey[] }) {
         {nav.map(({ key, href, label, icon: Icon }) => {
           const active = path === href || path.startsWith(href + "/");
           return (
-            <Link key={key} href={href} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined}
+            <Link key={key} href={href} onClick={mark(href)} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined}
               className={cn("group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition-colors",
                 active ? "bg-primary-soft text-primary" : "text-muted hover:bg-field hover:text-fg",
                 collapsed && "justify-center px-0")}>

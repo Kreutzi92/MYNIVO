@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePendingPath } from "./use-pending-path";
 import { LayoutGrid, Wallet, CalendarDays, Menu } from "lucide-react";
 import { QuickActionButton } from "./quick-actions";
 import { cn } from "@/lib/utils";
@@ -15,11 +15,11 @@ const right = [
 ];
 
 export function BottomNav() {
-  const path = usePathname();
+  const [path, mark] = usePendingPath();
   const item = ({ href, label, icon: Icon }: (typeof left)[number]) => {
     const active = path === href || path.startsWith(href + "/");
     return (
-      <Link key={href} href={href} aria-current={active ? "page" : undefined}
+      <Link key={href} href={href} onClick={mark(href)} aria-current={active ? "page" : undefined}
         className={cn("flex flex-1 flex-col items-center gap-1 pt-2 text-[10.5px] font-medium", active ? "text-primary" : "text-muted")}>
         <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
         {label}

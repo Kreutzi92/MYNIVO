@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
 import { ActionForm, SubmitButton, fieldError } from "@/components/forms/form-kit";
+import { SignedMoneyInput } from "@/components/forms/signed-money-input";
 import { MODULE_LABELS } from "@/lib/nav";
 import { WIDGETS, DEFAULT_WIDGETS } from "@/lib/widgets";
 import { cn } from "@/lib/utils";
@@ -216,8 +217,8 @@ export function Wizard({ initialStep, profile, modules, householdId: initialHous
                         <option value="cash">Bargeld</option><option value="credit_card">Kreditkarte</option><option value="paypal">PayPal</option>
                       </Select>
                     </Field>
-                    <Field label="Aktueller Kontostand" htmlFor="ab" error={fieldError(s, "balance")}>
-                      <Input id="ab" name="balance" inputMode="decimal" placeholder="1.234,56" className="num" required />
+                    <Field label="Aktueller Kontostand" htmlFor="ab" error={fieldError(s, "balance")} hint="Mit ± umschalten, wenn das Konto im Minus ist">
+                      <SignedMoneyInput id="ab" name="balance" placeholder="1.234,56" required />
                     </Field>
                     <SubmitButton className="w-full" size="lg">Speichern</SubmitButton>
                   </>

@@ -5,12 +5,11 @@ export const metadata = { title: "Sicherheit" };
 
 export default async function SecurityPage() {
   const ctx = await getAppContext();
-  const [{ data: sessions }, { data: factors }, { data: claims }] = await Promise.all([
+  const [{ data: sessions }, { data: factors }] = await Promise.all([
     ctx.supabase.rpc("my_sessions"),
     ctx.supabase.auth.mfa.listFactors(),
-    ctx.supabase.auth.getClaims(),
   ]);
-  const currentSession = (claims?.claims as { session_id?: string } | undefined)?.session_id ?? null;
+  const currentSession = ctx.user.session_id;
   const providers = (ctx.user.app_metadata?.providers as string[] | undefined) ?? ["email"];
   return (
     <SecuritySettings

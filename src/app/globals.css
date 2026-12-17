@@ -93,6 +93,12 @@
 html {
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+/* Kein Doppeltipp-Zoom-Verzögern auf Bedienelementen: Reaktion beim ersten Tippen */
+a, button, input, select, textarea, label, [role="button"] {
+  touch-action: manipulation;
 }
 
 body {

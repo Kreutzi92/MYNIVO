@@ -7,8 +7,8 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { FormDialog, ControlledFormDialog } from "@/components/forms/dialogs";
 import { SubmitButton, fieldError } from "@/components/forms/form-kit";
 import { VisibilityField } from "@/components/forms/visibility-field";
+import { SignedMoneyInput } from "@/components/forms/signed-money-input";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "@/components/ui/dropdown";
-import { formatCents } from "@/lib/money";
 import { archiveAccount, deleteAccount, saveAccount } from "../actions";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -32,8 +32,8 @@ function AccountFields({ a, scope, today, s }: { a?: Account; scope: "me" | "fam
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Anfangssaldo" htmlFor="acc-bal" error={fieldError(s, "opening_balance")} hint="Stand am Stichtag">
-          <Input id="acc-bal" name="opening_balance" inputMode="decimal" className="num" defaultValue={a ? formatCents(a.opening_balance_cents).replace(/\s?€/, "") : "0,00"} required />
+        <Field label="Anfangssaldo" htmlFor="acc-bal" error={fieldError(s, "opening_balance")} hint="Stand am Stichtag · ± für Minus/Dispo">
+          <SignedMoneyInput id="acc-bal" name="opening_balance" defaultCents={a ? a.opening_balance_cents : 0} required />
         </Field>
         <Field label="Stichtag" htmlFor="acc-date"><Input id="acc-date" type="date" name="opening_date" defaultValue={a?.opening_date ?? today} required /></Field>
       </div>

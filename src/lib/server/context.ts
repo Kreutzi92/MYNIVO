@@ -21,11 +21,25 @@ export const ROLE_LABEL: Record<Role, string> = {
   owner: "Eigentümer", admin: "Administrator", adult: "Erwachsener", teen: "Jugendlicher", child: "Kind", guest: "Gast",
 };
 
-/** Validierter Nutzer (Signaturprüfung des JWT) – pro Anfrage einmal. */
-export const getUser = cache(async () => {
+export type SessionUser = { id: string; email: string | undefined; app_metadata: Record<string, unknown>; session_id: string | null };
+
+/**
+ * Validierter Nutzer – pro Anfrage einmal. getClaims prüft die Signatur des JWT
+ * (bei asymmetrischen Schlüsseln lokal über die gecachten JWKS, sonst beim Auth-Server)
+ * und spart damit pro Seitenaufruf einen Netzwerk-Roundtrip gegenüber getUser().
+ * Die Datenbank prüft das Token unabhängig davon bei jeder Abfrage (RLS).
+ */
+export const getUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user;
+  const { data, error } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (error || !c?.sub) return null;
+  return {
+    id: c.sub,
+    email: typeof c.email === "string" ? c.email : undefined,
+    app_metadata: (c.app_metadata ?? {}) as Record<string, unknown>,
+    session_id: typeof c.session_id === "string" ? c.session_id : null,
+  };
 });
 
 export async function requireUser() {

@@ -47,7 +47,7 @@ export async function GET() {
   const out: Record<string, unknown> = {
     format: "mynivo-export@1",
     exported_at: new Date().toISOString(),
-    user: { id: ctx.user.id, email: ctx.user.email, created_at: ctx.user.created_at },
+    user: { id: ctx.user.id, email: ctx.user.email },
     profile: ctx.profile,
     settings: ctx.settings,
   };
