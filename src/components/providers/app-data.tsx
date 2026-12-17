@@ -51,7 +51,9 @@ export function AppDataProvider({ params, children }: { params: DataParams; chil
         buster: params.userId,
         maxAge: 1000 * 60 * 60 * 24 * 7,
         dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
-      }}>
+      }}
+      // Gespeicherter Stand erscheint sofort; was sich inzwischen geändert hat (z. B. vom Partner), wird direkt nachgeladen.
+      onSuccess={invalidateAppData}>
       {content}
     </PersistQueryClientProvider>
   );

@@ -4,6 +4,7 @@ import { useDataParams } from "@/components/providers/app-data";
 import { renderWidget } from "@/components/dashboard/widgets";
 import { DashboardGrid } from "@/components/dashboard/grid";
 import { DashboardHero } from "@/components/dashboard/hero";
+import { StartTogether } from "@/components/dashboard/start-together";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { LoadError } from "@/components/shell/load-error";
 import { DEFAULT_WIDGETS, widgetDef } from "@/lib/widgets";
@@ -31,6 +32,7 @@ export function DashboardView() {
   return (
     <div>
       {header}
+      {scope === "family" && <StartTogether />}
       <DashboardGrid
         key={`${scope}-${p.householdId}`}
         initial={widgets.map(({ widget_type, size, hidden }) => ({ widget_type, size, hidden }))}

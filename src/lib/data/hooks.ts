@@ -76,3 +76,24 @@ export function useHouseholdMembers() {
     },
   });
 }
+
+/** Fortschritt „Startet zusammen“: was im Haushalt schon eingerichtet ist (nur Zählungen). */
+export function useHouseholdStart() {
+  const p = useDataParams();
+  const hh = p.householdId;
+  return useQuery({
+    queryKey: ["household-start", hh],
+    enabled: !!hh,
+    queryFn: async () => {
+      const sb = createClient();
+      const head = { count: "exact" as const, head: true };
+      const [accounts, budgets, items, events] = await Promise.all([
+        sb.from("accounts").select("id", head).eq("household_id", hh!),
+        sb.from("budgets").select("id", head).eq("household_id", hh!),
+        sb.from("shopping_items").select("id, shopping_lists!inner(household_id)", head).eq("shopping_lists.household_id", hh!),
+        sb.from("events").select("id, calendars!inner(household_id)", head).eq("calendars.household_id", hh!),
+      ]);
+      return { accounts: accounts.count ?? 0, budgets: budgets.count ?? 0, items: items.count ?? 0, events: events.count ?? 0 };
+    },
+  });
+}
