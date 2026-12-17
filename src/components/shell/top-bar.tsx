@@ -12,6 +12,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { saveTheme, setActiveHousehold } from "@/app/(app)/shell-actions";
 import { createClient } from "@/lib/supabase/client";
 import { subscribeAuthed } from "@/lib/supabase/realtime";
+import { SignOutForm } from "./sign-out-form";
 
 export function TopBar(props: {
   scope: "me" | "family";
@@ -85,11 +86,11 @@ export function TopBar(props: {
               </DropdownItem>
             ))}
             <DropdownSeparator />
-            <form action="/auth/abmelden" method="post">
+            <SignOutForm>
               <button className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] text-danger hover:bg-danger-soft">
                 <LogOut className="size-4" /> Abmelden
               </button>
-            </form>
+            </SignOutForm>
           </DropdownContent>
         </Dropdown>
       </div>

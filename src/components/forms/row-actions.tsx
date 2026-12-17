@@ -1,13 +1,14 @@
 "use client";
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { invalidateAppData } from "@/lib/data/query-client";
 import { MoreHorizontal } from "lucide-react";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "@/components/ui/dropdown";
 import type { ActionResult } from "@/lib/server/actions";
 
 /** Ergebnis einer Server Action als Toast anzeigen. */
 export function notify(r: ActionResult) {
-  if (r.ok) { if (r.message) toast.success(r.message); } else toast.error(r.error);
+  if (r.ok) { invalidateAppData(); if (r.message) toast.success(r.message); } else toast.error(r.error);
   return r.ok;
 }
 

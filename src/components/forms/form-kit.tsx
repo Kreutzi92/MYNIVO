@@ -2,6 +2,7 @@
 import { createContext, startTransition, useActionState, useCallback, useContext, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
+import { invalidateAppData } from "@/lib/data/query-client";
 import { Loader2 } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/server/actions";
@@ -34,7 +35,7 @@ export function ActionForm({ action, children, className, onSuccess, resetOnSucc
   // wenn die Revalidierung das Formular entfernt (z. B. Karte wechselt die Liste).
   const withToast = useCallback(async (prev: ActionResult<unknown> | null, fd: FormData) => {
     const r = await action(prev, fd);
-    if (r.ok) { if (successToast && r.message) toast.success(r.message); }
+    if (r.ok) { invalidateAppData(); if (successToast && r.message) toast.success(r.message); }
     // Feldfehler stehen am Feld; zusätzlich eine kurze Meldung, falls ein Fehler kein sichtbares Feld hat
     else toast.error(r.fieldErrors && Object.keys(r.fieldErrors).length ? `Bitte Eingaben prüfen: ${r.error}` : r.error);
     return r;

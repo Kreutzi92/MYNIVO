@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { invalidateAppData } from "@/lib/data/query-client";
 import { motion } from "motion/react";
 import {
   DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent,
@@ -76,6 +77,7 @@ export function DashboardGrid({ initial, nodes, scope, enabledModules, canSetDef
     if (!r.ok) return void toast.error(r.error);
     toast.success("Dashboard gespeichert.");
     setEditing(false);
+    invalidateAppData();
     if (refresh) router.refresh();
   });
   const available = WIDGETS.filter((w) => w.scopes.includes(scope) && enabledModules.includes(w.module) && !items.some((i) => i.widget_type === w.type));

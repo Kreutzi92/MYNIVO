@@ -5,8 +5,8 @@ import {
 } from "lucide-react";
 import { formatCents } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
-import { expectedTotals } from "@/lib/server/finance";
-import type { DashboardData } from "@/lib/server/dashboard";
+import { expectedTotals } from "@/lib/data/finance";
+import type { DashboardData } from "@/lib/data/dashboard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Progress, Ring } from "@/components/ui/progress";
@@ -210,7 +210,7 @@ export function renderWidget(type: string, { data }: Ctx): React.ReactNode {
     case "org.week":
     case "family.kids": {
       const today = data.today;
-      let occ = data.occurrences;
+      let occ = data.occurrences.map((o) => ({ ...o, start: new Date(o.start), end: new Date(o.end) }));
       if (type === "org.today") occ = occ.filter((o) => o.start.toISOString().slice(0, 10) <= today && o.end.toISOString().slice(0, 10) >= today);
       else occ = occ.filter((o) => o.end.toISOString().slice(0, 10) >= today);
       if (type === "family.kids") occ = occ.filter((o) => o.event.category === "kids" || o.event.child_id);

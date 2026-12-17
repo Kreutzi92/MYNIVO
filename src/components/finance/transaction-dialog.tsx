@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
+import { invalidateAppData } from "@/lib/data/query-client";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -82,6 +83,7 @@ export function TransactionDialog({ accounts, categories, today, open, onOpenCha
     if (!r.ok) return void toast.error(r.error);
     toast.success(r.message ?? "Gespeichert.");
     onOpenChange(false);
+    invalidateAppData();
     router.refresh();
   });
 

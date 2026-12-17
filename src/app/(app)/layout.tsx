@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { getAppContext } from "@/lib/server/context";
+import { dataParams, getAppContext } from "@/lib/server/context";
+import { AppDataProvider } from "@/components/providers/app-data";
 import { visibleNav } from "@/lib/nav";
 import { Sidebar } from "@/components/shell/sidebar";
 import { BottomNav } from "@/components/shell/bottom-nav";
@@ -17,6 +18,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ]);
   const nav = visibleNav(ctx.settings.enabled_modules, ctx.settings.nav_order).map((n) => n.key);
   return (
+    <AppDataProvider params={dataParams(ctx)}>
     <div className="flex min-h-dvh">
       <MotionPrefs reduced={ctx.settings.reduced_motion} theme={ctx.settings.theme} />
       <Sidebar items={nav} />
@@ -35,5 +37,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </div>
       <BottomNav />
     </div>
+    </AppDataProvider>
   );
 }

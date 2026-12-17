@@ -21,6 +21,7 @@ import { freeSlots, parseRRule } from "@/lib/calendar/recurrence";
 import { cn } from "@/lib/utils";
 import type { BusySlot, CalEvent } from "@/lib/server/calendar";
 import { deleteEvent, importIcs, moveEvent, saveCalendar, saveEvent, deleteCalendar } from "./actions";
+import { invalidateAppData } from "@/lib/data/query-client";
 
 export type View = "month" | "week" | "day" | "agenda";
 type Cal = { id: string; name: string; color: string; shared: boolean; writable: boolean; is_default: boolean };
@@ -264,7 +265,7 @@ function TimeGrid({ rangeStart, days, today, events, busy, tz, holidayMap, membe
     const rect = ev.currentTarget.getBoundingClientRect();
     const min = Math.max(0, Math.min(24 * 60 - 15, Math.round(((ev.clientY - rect.top - grab) / PX_MIN) / 15) * 15));
     const t = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-    start(async () => { const r = await moveEvent(id, zonedToUtc(d, t, tz).toISOString()); if (r.ok) toast.success(r.message!); else toast.error(r.error); });
+    start(async () => { const r = await moveEvent(id, zonedToUtc(d, t, tz).toISOString()); if (r.ok) { invalidateAppData(); toast.success(r.message!); } else toast.error(r.error); });
   };
 
   return (
@@ -397,7 +398,7 @@ function EventDetail({ e, tz, memberName, childList, calendars, onClose, onEdit 
   const [pending, start] = useTransition();
   const del = (single: boolean) => start(async () => {
     const r = await deleteEvent(e.id, single ? e.date : undefined);
-    if (r.ok) { toast.success(r.message!); onClose(); } else toast.error(r.error);
+    if (r.ok) { invalidateAppData(); toast.success(r.message!); onClose(); } else toast.error(r.error);
   });
   const s = zonedParts(e.start, tz), en = zonedParts(new Date(new Date(e.end).getTime() - (e.all_day ? 1 : 0)), tz);
   const cal = calendars.find((c) => c.id === e.calendar_id);
@@ -541,7 +542,7 @@ function ManageCalendars({ calendars, scope, onClose }: { calendars: Cal[]; scop
               <li key={c.id} className="flex items-center gap-3 px-3 py-2 text-[14px]">
                 <span className="size-3 rounded-full" style={{ background: c.color }} />
                 <span className="flex-1">{c.name}{c.shared && <span className="text-muted"> · gemeinsam</span>}</span>
-                {c.writable && !c.is_default && <Button size="iconSm" variant="ghost" aria-label={`${c.name} löschen`} onClick={() => confirm(`Kalender „${c.name}“ mit allen Terminen löschen?`) && start(async () => { const r = await deleteCalendar(c.id); if (r.ok) toast.success(r.message!); else toast.error(r.error); })}><Trash2 /></Button>}
+                {c.writable && !c.is_default && <Button size="iconSm" variant="ghost" aria-label={`${c.name} löschen`} onClick={() => confirm(`Kalender „${c.name}“ mit allen Terminen löschen?`) && start(async () => { const r = await deleteCalendar(c.id); if (r.ok) { invalidateAppData(); toast.success(r.message!); } else toast.error(r.error); })}><Trash2 /></Button>}
               </li>
             ))}
           </ul>

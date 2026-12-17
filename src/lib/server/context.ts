@@ -98,3 +98,20 @@ export function ownership(ctx: Pick<AppContext, "scope" | "householdId" | "user"
   }
   return { owner_id: ctx.user.id, household_id: null, visibility: "private" as const };
 }
+
+/** Serialisierbare Parameter für die gemeinsamen Datenlader (Server & Browser). */
+export function dataParams(ctx: AppContext): import("@/lib/data/params").DataParams {
+  return {
+    userId: ctx.user.id,
+    scope: ctx.scope,
+    householdId: ctx.householdId,
+    level: ctx.level,
+    timezone: ctx.settings.timezone,
+    weekStart: ctx.settings.week_start,
+    monthStartDay: ctx.settings.finance_month_start_day,
+    federalState: ctx.settings.federal_state ?? "NW",
+    enabledModules: ctx.settings.enabled_modules,
+    firstName: ctx.profile.first_name,
+    householdName: ctx.household?.household.name ?? null,
+  };
+}

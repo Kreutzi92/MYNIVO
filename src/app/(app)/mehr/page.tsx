@@ -4,6 +4,7 @@ import { getAppContext } from "@/lib/server/context";
 import { visibleNav } from "@/lib/nav";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/page-header";
+import { SignOutForm } from "@/components/shell/sign-out-form";
 
 export const metadata = { title: "Mehr" };
 
@@ -30,9 +31,9 @@ export default async function MorePage() {
           <Link key={e.href} href={e.href} className="flex items-center gap-3 px-4 py-3 hover:bg-field"><e.icon className="size-4 text-muted" /><span className="flex-1">{e.label}</span><ChevronRight className="size-4 text-muted" /></Link>
         ))}
         <Link href="/datenschutz" className="flex items-center gap-3 px-4 py-3 hover:bg-field"><FileLock2 className="size-4 text-muted" /><span className="flex-1">Datenschutz & Impressum</span><ChevronRight className="size-4 text-muted" /></Link>
-        <form action="/auth/abmelden" method="post">
+        <SignOutForm>
           <button className="flex w-full items-center gap-3 px-4 py-3 text-left text-danger hover:bg-field"><LogOut className="size-4" /> Abmelden</button>
-        </form>
+        </SignOutForm>
       </Card>
     </div>
   );

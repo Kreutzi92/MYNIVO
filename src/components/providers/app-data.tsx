@@ -1,0 +1,58 @@
+"use client";
+import { createContext, useContext, useEffect, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createClient } from "@/lib/supabase/client";
+import { subscribeAuthed } from "@/lib/supabase/realtime";
+import { getQueryClient, invalidateAppData, persister } from "@/lib/data/query-client";
+import type { DataParams } from "@/lib/data/params";
+
+const ParamsContext = createContext<DataParams | null>(null);
+
+export function useDataParams() {
+  const p = useContext(ParamsContext);
+  if (!p) throw new Error("useDataParams außerhalb von AppDataProvider");
+  return p;
+}
+
+/** Tabellen, deren Änderungen (auch von anderen Haushaltsmitgliedern) den lokalen Bestand auffrischen. */
+const LIVE_TABLES = [
+  "transactions", "accounts", "budgets", "recurring_transactions", "expected_income", "savings_goals", "debts",
+  "events", "tasks", "shopping_lists", "shopping_items", "meal_plans",
+] as const;
+
+/**
+ * Local-first Datenschicht: Abfragen laufen im Browser direkt gegen Supabase (RLS),
+ * Ergebnisse liegen im Speicher und in IndexedDB. Gesundheitsdaten werden nie auf dem
+ * Gerät gespeichert (meta.persist = false). Der Cache ist an den Nutzer gebunden (buster).
+ */
+export function AppDataProvider({ params, children }: { params: DataParams; children: React.ReactNode }) {
+  const [qc] = useState(getQueryClient);
+
+  useEffect(() => {
+    const sb = createClient();
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const bump = () => { clearTimeout(t); t = setTimeout(invalidateAppData, 250); };
+    const stop = subscribeAuthed(sb, () => {
+      const ch = sb.channel(`app-data:${params.userId}`);
+      for (const table of LIVE_TABLES) ch.on("postgres_changes", { event: "*", schema: "public", table }, bump);
+      return ch;
+    });
+    return () => { clearTimeout(t); stop(); };
+  }, [params.userId]);
+
+  const content = <ParamsContext.Provider value={params}>{children}</ParamsContext.Provider>;
+  if (!persister) return <QueryClientProvider client={qc}>{content}</QueryClientProvider>;
+  return (
+    <PersistQueryClientProvider
+      client={qc}
+      persistOptions={{
+        persister,
+        buster: params.userId,
+        maxAge: 1000 * 60 * 60 * 24 * 7,
+        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.persist !== false },
+      }}>
+      {content}
+    </PersistQueryClientProvider>
+  );
+}

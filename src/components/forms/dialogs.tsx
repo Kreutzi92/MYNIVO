@@ -2,6 +2,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { invalidateAppData } from "@/lib/data/query-client";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button, type ButtonProps } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function ActionButton({ run, confirm, children, ...props }: Omit<ButtonPr
       if (confirm && !window.confirm(confirm)) return;
       start(async () => {
         const r = await run();
-        if (r.ok) { if (r.message) toast.success(r.message); }
+        if (r.ok) { invalidateAppData(); if (r.message) toast.success(r.message); }
         else toast.error(r.error);
       });
     }}>

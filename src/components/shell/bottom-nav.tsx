@@ -19,7 +19,7 @@ export function BottomNav() {
   const item = ({ href, label, icon: Icon }: (typeof left)[number]) => {
     const active = path === href || path.startsWith(href + "/");
     return (
-      <Link key={href} href={href} onClick={mark(href)} aria-current={active ? "page" : undefined}
+      <Link key={href} href={href} prefetch onClick={mark(href)} aria-current={active ? "page" : undefined}
         className={cn("flex flex-1 flex-col items-center gap-1 pt-2 text-[10.5px] font-medium", active ? "text-primary" : "text-muted")}>
         <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
         {label}
