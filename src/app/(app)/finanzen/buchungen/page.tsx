@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Download, Search, Receipt } from "lucide-react";
-import { getAppContext } from "@/lib/server/context";
+import { getAppContext, sharedOrMine } from "@/lib/server/context";
 import { todayIn, formatDate } from "@/lib/dates";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
@@ -19,13 +19,15 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/fin
   const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const ctx = await getAppContext();
   const fam = ctx.scope === "family" ? ctx.householdId : null;
-  let accQ = ctx.supabase.from("accounts").select("id,name").eq("archived", false);
-  accQ = fam ? accQ.eq("household_id", fam) : accQ.is("household_id", null);
-  const [{ data: accounts = [] }, { data: categories = [] }] = await Promise.all([
-    accQ.order("name"),
+  // Gemeinsame Konten + eigene private (🔒); privat liefert RLS nur der Besitzerin
+  let accQ = ctx.supabase.from("accounts").select("id,name,household_id").eq("archived", false);
+  accQ = fam ? accQ.or(sharedOrMine(fam)) : accQ.is("household_id", null);
+  const [{ data: accRows = [] }, { data: categories = [] }] = await Promise.all([
+    accQ.order("household_id", { nullsFirst: false }).order("name"),
     ctx.supabase.from("transaction_categories").select("id,name,kind,parent_id").order("name"),
   ]);
-  const ids = (accounts ?? []).map((a) => a.id);
+  const accounts = (accRows ?? []).map((a) => ({ id: a.id, name: fam && !a.household_id ? `🔒 ${a.name}` : a.name }));
+  const ids = accounts.map((a) => a.id);
   const limit = Math.min(1000, Math.max(50, Number(s("n")) || 100));
   let q = ctx.supabase.from("transactions")
     .select("id,account_id,kind,status,amount_cents,booked_on,description,counterparty,category_id,note,transfer_group_id,source", { count: "exact" })

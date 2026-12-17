@@ -1,6 +1,7 @@
 import { Landmark } from "lucide-react";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { getAppContext } from "@/lib/server/context";
-import { loadFinance } from "@/lib/server/finance";
+import { loadFinance, loadFinanceMerged } from "@/lib/server/finance";
 import { formatCents } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
 import { Card } from "@/components/ui/card";
@@ -12,9 +13,12 @@ export const metadata = { title: "Schulden" };
 
 export default async function DebtsPage() {
   const ctx = await getAppContext();
-  const f = await loadFinance(ctx);
-  const accounts = f.accounts.map((a) => ({ id: a.account_id!, name: a.name! }));
-  const total = f.debts.reduce((s, d) => s + d.projection.remaining_cents, 0);
+  // Listen inkl. eigener privater Einträge (🔒), Summen nur gemeinsam (Variante A)
+  const [f, shared] = await Promise.all([loadFinanceMerged(ctx), loadFinance(ctx)]);
+  const fam = ctx.scope === "family";
+  const privIds = new Set(f.privateAccountIds);
+  const accounts = f.accounts.map((a) => ({ id: a.account_id!, name: `${privIds.has(a.account_id!) ? "🔒 " : ""}${a.name!}` }));
+  const total = shared.debts.reduce((s, d) => s + d.projection.remaining_cents, 0);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -32,7 +36,7 @@ export default async function DebtsPage() {
               <Card key={d.id} className="p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium">{d.creditor}</p>
+                    <p className="flex items-center gap-1.5 font-medium">{fam && !d.household_id && <PrivateBadge />}{d.creditor}</p>
                     <p className="text-[12px] text-muted num">{Number(d.interest_rate).toLocaleString("de-DE")} % p. a. · Rate {formatCents(d.monthly_rate_cents)}</p>
                   </div>
                   <DebtActions d={{ ...d, interest_rate: Number(d.interest_rate) } as DebtRow} accounts={accounts} today={f.today} />

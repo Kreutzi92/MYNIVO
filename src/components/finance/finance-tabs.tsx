@@ -2,16 +2,16 @@
 import { usePathname } from "next/navigation";
 import { SubNav } from "@/components/shell/sub-nav";
 
-/** Die vier Hauptbereiche – alles Weitere liegt als Kachel auf dem Überblick („Mehr in Finanzen“). */
+/** Die Hauptbereiche – alles Weitere liegt als Kachel auf dem Überblick („Mehr in Finanzen“). */
 const PRIMARY = [
   { href: "/finanzen", label: "Überblick" },
   { href: "/finanzen/buchungen", label: "Buchungen" },
+  { href: "/finanzen/fixkosten", label: "Fixkosten & Abos" },
   { href: "/finanzen/konten", label: "Konten" },
   { href: "/finanzen/budgets", label: "Budgets" },
 ];
 
 export const FINANCE_MORE = [
-  { href: "/finanzen/fixkosten", label: "Fixkosten" },
   { href: "/finanzen/erwartet", label: "Erwartet" },
   { href: "/finanzen/sparziele", label: "Sparziele" },
   { href: "/finanzen/schulden", label: "Schulden" },

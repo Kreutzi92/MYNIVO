@@ -1,4 +1,4 @@
-import { getAppContext } from "@/lib/server/context";
+import { getAppContext, sharedOrMine } from "@/lib/server/context";
 import { todayIn } from "@/lib/dates";
 import { formatCents } from "@/lib/money";
 import { Card } from "@/components/ui/card";
@@ -13,20 +13,35 @@ export const metadata = { title: "Konten" };
 export default async function AccountsPage() {
   const ctx = await getAppContext();
   const fam = ctx.scope === "family" ? ctx.householdId : null;
+  // Gemeinsame Konten + eigene private (🔒) – Summen getrennt (Variante A)
   let q = ctx.supabase.from("account_balances").select("*");
-  q = fam ? q.eq("household_id", fam) : q.is("household_id", null);
+  q = fam ? q.or(sharedOrMine(fam)) : q.is("household_id", null);
   const { data: rows } = await q.order("archived").order("name");
-  const { data: accs } = await (fam ? ctx.supabase.from("accounts").select("*").eq("household_id", fam) : ctx.supabase.from("accounts").select("*").is("household_id", null));
+  const { data: accs } = await (fam ? ctx.supabase.from("accounts").select("*").or(sharedOrMine(fam)) : ctx.supabase.from("accounts").select("*").is("household_id", null));
   const byId = new Map((accs ?? []).map((a) => [a.id, a]));
   const today = todayIn(ctx.settings.timezone);
+  const groups = fam
+    ? [
+        { key: "shared", title: "Gemeinsame Konten", hint: "Sehen alle Erwachsenen im Haushalt", rows: (rows ?? []).filter((r) => r.household_id) },
+        { key: "mine", title: "🔒 Deine privaten Konten", hint: "Nur für dich sichtbar – zählen nicht ins gemeinsame „frei verfügbar“", rows: (rows ?? []).filter((r) => !r.household_id) },
+      ]
+    : [{ key: "mine", title: "", hint: "", rows: rows ?? [] }];
   return (
     <div>
       <div className="mb-4 flex justify-end"><AccountDialog scope={ctx.scope} today={today} /></div>
       {!rows?.length ? (
         <Card><EmptyState icon={Landmark} title="Noch keine Konten" text="Girokonto, Bargeld, Kreditkarte, PayPal – alles an einem Ort." /></Card>
-      ) : (
+      ) : groups.filter((g) => g.rows.length).map((g) => (
+        <section key={g.key} className="mb-6" aria-label={g.title || "Konten"}>
+          {g.title && (
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 px-1">
+              <h2 className="text-[15px] font-semibold">{g.title}</h2>
+              <p className="text-[12.5px] text-muted">Summe <span className="font-semibold text-fg num">{formatCents(g.rows.filter((r) => !r.archived).reduce((s, r) => s + (r.balance_cents ?? 0), 0))}</span></p>
+              <p className="w-full text-[12px] text-muted">{g.hint}</p>
+            </div>
+          )}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r) => {
+          {g.rows.map((r) => {
             const a = byId.get(r.account_id!)!;
             return (
               <Card key={r.account_id} className={`p-5 ${r.archived ? "opacity-60" : ""}`}>
@@ -51,7 +66,8 @@ export default async function AccountsPage() {
             );
           })}
         </div>
-      )}
+        </section>
+      ))}
     </div>
   );
 }

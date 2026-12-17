@@ -118,3 +118,28 @@ export function expectedTotals(expected: FinanceData["expected"], today: ISODate
     next: open[0] ?? null,
   };
 }
+
+/**
+ * Variante A „ein Bereich“: Gemeinsame Kennzahlen (frei verfügbar, Prognose …) bleiben
+ * rein gemeinsam. Listen (Konten, Fixkosten, Budgets, Sparziele …) zeigen zusätzlich die
+ * eigenen privaten Einträge. Jeder Eintrag ist in seinem eigenen Bereich berechnet,
+ * deshalb ist das Zusammenlegen der Listen korrekt; Summen werden nie vermischt.
+ */
+export function mergeFinance(shared: FinanceData, priv: FinanceData | null) {
+  if (!priv) return { ...shared, privateAccountIds: [] as string[], priv: null };
+  return {
+    ...shared,
+    accounts: [...shared.accounts, ...priv.accounts],
+    txs: [...shared.txs, ...priv.txs].sort((a, b) => (a.booked_on < b.booked_on ? 1 : a.booked_on > b.booked_on ? -1 : 0)),
+    recurrings: [...shared.recurrings, ...priv.recurrings],
+    expected: [...shared.expected, ...priv.expected],
+    savings: [...shared.savings, ...priv.savings],
+    debts: [...shared.debts, ...priv.debts],
+    budgets: [...shared.budgets, ...priv.budgets],
+    obligations: [...shared.obligations, ...priv.obligations],
+    overdue: [...shared.overdue, ...priv.overdue],
+    privateAccountIds: priv.accounts.map((a) => a.account_id!).filter(Boolean),
+    priv,
+  };
+}
+export type MergedFinance = ReturnType<typeof mergeFinance>;

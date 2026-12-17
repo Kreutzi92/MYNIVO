@@ -42,40 +42,84 @@ export type RecurringRow = {
   contract_end: string | null; note: string | null;
 };
 
+/** Schnellvorlagen: ein Tipp setzt Typ, Bezeichnung und Rhythmus. */
+const RECURRING_PRESETS: { label: string; type: string; frequency?: string; kind?: "income" }[] = [
+  { label: "Miete", type: "rent" }, { label: "Strom", type: "electricity" }, { label: "Gas", type: "gas" },
+  { label: "Internet", type: "internet" }, { label: "Handy", type: "mobile" }, { label: "Streaming", type: "streaming" },
+  { label: "Musik-Abo", type: "subscription" }, { label: "Fitnessstudio", type: "membership" },
+  { label: "Versicherung", type: "insurance", frequency: "yearly" }, { label: "Auto", type: "vehicle" },
+  { label: "Kredit", type: "loan" }, { label: "Gehalt", type: "salary", kind: "income" }, { label: "Kindergeld", type: "child_benefit", kind: "income" },
+];
+const PER_YEAR_F: Record<string, number> = { weekly: 52, monthly: 12, quarterly: 4, half_yearly: 2, yearly: 1 };
+
 function RecurringFields({ r, accounts, categories, today, s }: { r?: RecurringRow; accounts: Opt[]; categories: Cat[]; today: string; s: S }) {
   const [kind, setKind] = useState<"expense" | "income">((r?.kind as "expense" | "income") ?? "expense");
+  const [type, setType] = useState(r?.obligation_type ?? "custom");
+  const [name, setName] = useState(r?.name ?? "");
+  const [amount, setAmount] = useState(r ? centsToInput(Math.abs(r.amount_cents)) : "");
+  const [freq, setFreq] = useState(r?.frequency ?? "monthly");
+  const [every, setEvery] = useState(String(r?.interval_count ?? 1));
+  const cents = parseMoney(amount) ?? 0;
+  const yearly = Math.round((cents * (PER_YEAR_F[freq] ?? 12)) / Math.max(1, Number(every) || 1));
+  const pick = (x: (typeof RECURRING_PRESETS)[number]) => {
+    setType(x.type); setKind(x.kind ?? "expense"); if (x.frequency) setFreq(x.frequency);
+    if (!name || RECURRING_PRESETS.some((p) => p.label === name)) setName(x.label);
+  };
   return (
     <>
       {r && <input type="hidden" name="id" value={r.id} />}
+      {!r && (
+        <div>
+          <p className="mb-1.5 text-[12.5px] font-medium text-muted">Schnell wählen</p>
+          <div className="flex flex-wrap gap-1.5">
+            {RECURRING_PRESETS.map((x) => (
+              <button key={x.label} type="button" onClick={() => pick(x)} aria-pressed={type === x.type && name === x.label}
+                className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition active:scale-95 ${type === x.type && name === x.label ? "bg-primary text-primary-fg" : "bg-field text-fg"}`}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <Field label="Bezeichnung" htmlFor="rn" error={fieldError(s, "name")}><Input id="rn" name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Netflix, Miete, Haftpflicht" required /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Betrag" htmlFor="ra" error={fieldError(s, "amount")}><Input id="ra" name="amount" inputMode="decimal" className="num" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" required /></Field>
+        <Field label="Rhythmus" htmlFor="rf"><Select id="rf" name="frequency" value={freq} onChange={(e) => setFreq(e.target.value)}>{Object.entries(FREQ_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+      </div>
+      {cents > 0 && (
+        <p className="-mt-1 rounded-xl bg-primary-soft px-3 py-2 text-[13px] text-primary num">
+          ≈ <strong>{formatCents(Math.round(yearly / 12))}</strong> pro Monat · <strong>{formatCents(yearly)}</strong> pro Jahr
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Art" htmlFor="rk"><Select id="rk" name="kind" value={kind} onChange={(e) => setKind(e.target.value as "expense")}><option value="expense">Ausgabe</option><option value="income">Einnahme</option></Select></Field>
-        <Field label="Typ" htmlFor="ro"><Select id="ro" name="obligation_type" defaultValue={r?.obligation_type ?? "custom"}>{Object.entries(OBLIGATION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+        <Field label="Typ" htmlFor="ro"><Select id="ro" name="obligation_type" value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(OBLIGATION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
       </div>
-      <Field label="Bezeichnung" htmlFor="rn" error={fieldError(s, "name")}><Input id="rn" name="name" defaultValue={r?.name} placeholder="z. B. Miete" required /></Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Betrag" htmlFor="ra" error={fieldError(s, "amount")}><Input id="ra" name="amount" inputMode="decimal" className="num" defaultValue={r ? centsToInput(Math.abs(r.amount_cents)) : ""} placeholder="0,00" required /></Field>
         <Field label="Konto" htmlFor="racc" error={fieldError(s, "account_id")}>
           <Select id="racc" name="account_id" defaultValue={r?.account_id ?? accounts[0]?.id}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
+        <Field label={r ? "Fällig ab" : "Nächste Abbuchung"} htmlFor="rs" error={fieldError(s, "start_date")} hint={r ? undefined : "nicht Vertragsbeginn"}><Input id="rs" type="date" name="start_date" defaultValue={r?.start_date ?? today} required /></Field>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Rhythmus" htmlFor="rf"><Select id="rf" name="frequency" defaultValue={r?.frequency ?? "monthly"}>{Object.entries(FREQ_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
-        <Field label="Alle … Intervalle" htmlFor="ri"><Input id="ri" name="interval_count" type="number" min={1} max={24} defaultValue={r?.interval_count ?? 1} /></Field>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Erste Fälligkeit" htmlFor="rs" error={fieldError(s, "start_date")}><Input id="rs" type="date" name="start_date" defaultValue={r?.start_date ?? today} required /></Field>
-        <Field label="Endet am" htmlFor="re" hint="optional"><Input id="re" type="date" name="end_date" defaultValue={r?.end_date ?? ""} /></Field>
-      </div>
-      <Field label="Kategorie" htmlFor="category_id"><CategorySelect categories={categories} kind={kind} value={r?.category_id} /></Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Kündigungsfrist" htmlFor="rnp" hint="optional"><Input id="rnp" name="notice_period" defaultValue={r?.notice_period ?? ""} placeholder="z. B. 3 Monate" /></Field>
-        <Field label="Vertragsende" htmlFor="rce" hint="optional"><Input id="rce" type="date" name="contract_end" defaultValue={r?.contract_end ?? ""} /></Field>
-      </div>
-      <label className="flex items-center gap-3 text-[14px]">
-        <input type="checkbox" name="is_certain" defaultChecked={r?.is_certain ?? true} className="size-4 accent-[var(--primary)]" />
-        Sicher (zählt in der vorsichtigen Prognose)
-      </label>
-      <Field label="Notiz" htmlFor="rnote"><Textarea id="rnote" name="note" rows={2} defaultValue={r?.note ?? ""} /></Field>
+      <details className="rounded-2xl bg-field/60 px-3.5 py-2.5" open={!!(r?.notice_period || r?.contract_end || r?.end_date || (r?.interval_count ?? 1) > 1)}>
+        <summary className="cursor-pointer text-[13.5px] font-medium">Vertrag & mehr <span className="font-normal text-muted">– Kündigungsfrist, Vertragsende, Kategorie</span></summary>
+        <div className="mt-3 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Kündigungsfrist" htmlFor="rnp" hint="optional"><Input id="rnp" name="notice_period" defaultValue={r?.notice_period ?? ""} placeholder="z. B. 1 Monat" /></Field>
+            <Field label="Vertragsende" htmlFor="rce" hint="erinnert vorher"><Input id="rce" type="date" name="contract_end" defaultValue={r?.contract_end ?? ""} /></Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Alle … (Rhythmus)" htmlFor="ri" hint="2 = z. B. alle 2 Monate"><Input id="ri" name="interval_count" type="number" min={1} max={24} value={every} onChange={(e) => setEvery(e.target.value)} /></Field>
+            <Field label="Läuft bis" htmlFor="re" hint="optional"><Input id="re" type="date" name="end_date" defaultValue={r?.end_date ?? ""} /></Field>
+          </div>
+          <Field label="Kategorie" htmlFor="category_id"><CategorySelect categories={categories} kind={kind} value={r?.category_id} /></Field>
+          <label className="flex items-center gap-3 text-[14px]">
+            <input type="checkbox" name="is_certain" defaultChecked={r?.is_certain ?? true} className="size-4 accent-[var(--primary)]" />
+            Sicher (zählt in der vorsichtigen Prognose)
+          </label>
+          <Field label="Notiz" htmlFor="rnote"><Textarea id="rnote" name="note" rows={2} defaultValue={r?.note ?? ""} /></Field>
+        </div>
+      </details>
       <SubmitButton className="w-full">Speichern</SubmitButton>
     </>
   );
@@ -84,7 +128,7 @@ function RecurringFields({ r, accounts, categories, today, s }: { r?: RecurringR
 export function RecurringDialog(p: { accounts: Opt[]; categories: Cat[]; today: string }) {
   if (!p.accounts.length) return null;
   return (
-    <FormDialog title="Neue Fixkosten" description="Wiederkehrende Ausgabe oder Einnahme" action={saveRecurring} openParam="fixkosten" trigger={<Button size="sm"><Plus /> Fixkosten</Button>}>
+    <FormDialog title="Fixkosten oder Abo eintragen" description="Miete, Strom, Streaming, Versicherung … – die App rechnet alles auf Monat und Jahr um." action={saveRecurring} openParam="fixkosten" trigger={<Button size="sm"><Plus /> Eintragen</Button>}>
       {(s) => <RecurringFields {...p} s={s} />}
     </FormDialog>
   );

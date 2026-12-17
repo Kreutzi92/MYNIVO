@@ -26,7 +26,6 @@ async function settle(page: Page) {
 
 test("Wischen: Tabs wechseln, zurück auf Unterseiten, kein Zoom und kein seitliches Verrutschen", async ({ browser }) => {
   const context = await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await context.addCookies([{ name: "mynivo-scope", value: "me", url: "http://localhost:3000" }]);
   const page = await context.newPage();
   await page.goto("/anmelden");
   await page.fill("#email", u.email); await page.fill("#password", u.password);
@@ -51,7 +50,8 @@ test("Wischen: Tabs wechseln, zurück auf Unterseiten, kein Zoom und kein seitli
   await expect(page).toHaveURL(/\/finanzen$/);
 
   // Waagerechte Liste (Konten-Karten) scrollt in sich, statt den Tab zu wechseln
-  const row = page.getByRole("region", { name: "Konten" });
+  const row = page.getByRole("region", { name: "Konten", exact: true });
+  await row.scrollIntoViewIfNeeded();
   const box = (await row.boundingBox())!;
   await swipe(page, 300, 100, box.y + 80);
   await page.waitForTimeout(400);

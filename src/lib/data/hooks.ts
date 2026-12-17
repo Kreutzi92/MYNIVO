@@ -18,6 +18,17 @@ export function useFinance() {
   return useQuery({ queryKey: ["finance", ...scope, p.monthStartDay, p.timezone], queryFn: () => fetchFinance(createClient(), p) });
 }
 
+/** Eigene private Finanzen – im gemeinsamen Bereich getrennt unter den gemeinsamen Zahlen (Variante A). */
+export function usePrivateFinance() {
+  const p = useDataParams();
+  const family = p.scope === "family";
+  return useQuery({
+    queryKey: ["finance-private", p.userId, p.monthStartDay, p.timezone],
+    enabled: family,
+    queryFn: () => fetchFinance(createClient(), { ...p, scope: "me" }),
+  });
+}
+
 export function useDashboardLayout() {
   const { p, scope } = useScopeKey();
   return useQuery({ queryKey: ["dashboard-layout", ...scope, p.enabledModules.join()], queryFn: () => fetchLayout(createClient(), p) });

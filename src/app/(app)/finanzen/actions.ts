@@ -36,7 +36,7 @@ export async function saveAccount(_: ActionResult | null, fd: FormData): Promise
   const p = parseForm(accountSchema, formToObject(fd));
   if (!p.ok) return p;
   const ctx = await getAppContext();
-  if (ctx.scope === "family" && ctx.level < 3) return { ok: false, error: "Nur Erwachsene können Haushaltskonten anlegen." };
+  if (ctx.scope === "family" && ctx.level < 3 && p.data.visibility !== "private") return { ok: false, error: "Nur Erwachsene können Haushaltskonten anlegen." };
   const row = {
     name: p.data.name, type: p.data.type, opening_balance_cents: p.data.opening_balance, opening_date: p.data.opening_date,
     is_liquid: p.data.is_liquid, color: p.data.color,
@@ -87,8 +87,10 @@ const txSchema = z.object({
 export type TxInput = z.input<typeof txSchema>;
 
 /** Prüft Budgets nach einer Ausgabe und erzeugt Warnungen bei 75/90/100 % (einmalig je Periode). */
-async function checkBudgets(ctx: AppContext, categoryId: string | null | undefined) {
-  const fam = ctx.scope === "family" ? ctx.householdId : null;
+async function checkBudgets(ctx: AppContext, categoryId: string | null | undefined, accountId: string) {
+  // Budgets des Bereichs, zu dem das gebuchte Konto gehört (gemeinsam oder privat)
+  const { data: acc } = await ctx.supabase.from("accounts").select("household_id").eq("id", accountId).maybeSingle();
+  const fam = acc?.household_id ?? null;
   let q = ctx.supabase.from("budgets").select("*");
   q = fam ? q.eq("household_id", fam) : q.is("household_id", null);
   // Budgets der Kategorie (inkl. Oberkategorie) und Gesamtbudgets ohne Kategorie
@@ -145,7 +147,7 @@ export async function saveTransaction(input: TxInput): Promise<ActionResult> {
     // Doppelte Übermittlung (gleicher Schlüssel) ist kein Fehler – Buchung existiert bereits genau einmal.
     if (error && error.code !== "23505") return dbError(error);
   }
-  if (d.kind === "expense") await checkBudgets(ctx, d.category_id);
+  if (d.kind === "expense") await checkBudgets(ctx, d.category_id, d.account_id);
   return done(d.id ? "Buchung aktualisiert." : d.kind === "income" ? "Einnahme erfasst." : "Ausgabe erfasst.");
 }
 

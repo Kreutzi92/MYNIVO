@@ -3,11 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import {
   AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, CalendarClock, ChevronRight, CreditCard, Download,
-  HandCoins, Info, Landmark, LineChart, PiggyBank, Plus, Scale, Target, Wallet, type LucideIcon,
+  HandCoins, Info, Landmark, LineChart, Lock, PiggyBank, Plus, Repeat, Scale, Target, Wallet, type LucideIcon,
 } from "lucide-react";
-import { expectedTotals } from "@/lib/data/finance";
+import { expectedTotals, mergeFinance, type FinanceData } from "@/lib/data/finance";
+import { summarizeFixedCosts } from "@/lib/finance/fixed-costs";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { overdraftLevel } from "@/lib/finance/engine";
-import { useFinance } from "@/lib/data/hooks";
+import { useFinance, usePrivateFinance } from "@/lib/data/hooks";
 import { useDataParams } from "@/components/providers/app-data";
 import { formatCents } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
@@ -72,8 +74,16 @@ const Muted = ({ children }: { children: React.ReactNode }) => (
 export function FinanceOverview() {
   const p = useDataParams();
   const { data: f, isError } = useFinance();
+  const { data: priv } = usePrivateFinance();
   if (!f) return isError ? <LoadError /> : <PageSkeleton header={false} />;
-  const accounts = f.accounts.map((a) => ({ id: a.account_id!, name: a.name! }));
+  // Variante A: Kennzahlen gemeinsam, Listen inkl. eigener privater Einträge (🔒)
+  const all = mergeFinance(f, p.scope === "family" ? (priv as FinanceData | undefined) ?? null : null);
+  const privIds = new Set(all.privateAccountIds);
+  const isPrivAcc = (id: string | null | undefined) => !!id && privIds.has(id);
+  const accounts = all.accounts.map((a) => ({ id: a.account_id!, name: `${isPrivAcc(a.account_id) ? "🔒 " : ""}${a.name!}` }));
+  const hasShared = f.accounts.length > 0;
+  const fixedShared = summarizeFixedCosts(f.recurrings, f.today);
+  const fixedPriv = all.priv ? summarizeFixedCosts(all.priv.recurrings, f.today) : null;
   const exp = expectedTotals(f.expected, f.today);
   const cat = new Map(f.categories.map((c) => [c.id, c]));
   const family = p.scope === "family";
@@ -85,7 +95,7 @@ export function FinanceOverview() {
   const dailyWithDispo = od && f.free.free_cents < 0 && od.limit_cents > 0
     ? Math.floor(Math.max(0, od.with_overdraft_cents) / Math.max(1, f.days_left)) : null;
 
-  if (f.accounts.length === 0) {
+  if (all.accounts.length === 0) {
     return (
       <Card><EmptyState icon={Wallet} title="Noch keine Konten in diesem Bereich" text={family ? "Legt ein gemeinsames Konto an, z. B. eine Haushaltskasse." : "Lege dein erstes Konto an – es bleibt privat."} action={<Link href="/finanzen/konten?neu=konto" className="text-[14px] font-medium text-primary">Konto anlegen</Link>} /></Card>
     );
@@ -96,11 +106,18 @@ export function FinanceOverview() {
       <TransactionLauncher accounts={accounts} categories={f.categories} today={f.today}>
         <div className="space-y-6">
           {/* 1 · Was ist frei – und direkt buchen */}
-          <section aria-label="Frei verfügbar" className="glass-card relative overflow-hidden rounded-[28px] p-5 lg:p-7">
+          {!hasShared && (
+            <Link href="/finanzen/konten?neu=konto" className="glass-card flex items-center gap-3 rounded-[22px] p-4 active:scale-[0.99]">
+              <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary"><Plus className="size-5" aria-hidden /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium">Gemeinsames Konto anlegen</span><span className="block text-[12.5px] text-muted">Zum Beispiel eine Haushaltskasse – dann seht ihr zusammen, was frei ist.</span></span>
+              <ChevronRight className="size-4 text-muted" aria-hidden />
+            </Link>
+          )}
+          {hasShared && <section aria-label="Frei verfügbar" className="glass-card relative overflow-hidden rounded-[28px] p-5 lg:p-7">
             <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_35%,transparent),transparent_70%)]" />
             <div className="relative lg:flex lg:items-end lg:justify-between lg:gap-8">
               <div>
-                <p className="text-[13px] text-muted">Frei verfügbar bis {formatDate(f.month.end)}</p>
+                <p className="text-[13px] text-muted">{family ? "Gemeinsam frei" : "Frei verfügbar"} bis {formatDate(f.month.end)}</p>
                 <p className={cn("mt-1.5 text-[44px] font-semibold leading-none tracking-tight num lg:text-[52px]", f.free.free_cents < 0 && "text-danger")}>{formatCents(f.free.free_cents)}</p>
                 <p className="mt-2 text-[13px] text-muted num">
                   {dailyWithDispo !== null
@@ -151,12 +168,52 @@ export function FinanceOverview() {
             </div>
             <details className="relative mt-3 text-[12px] text-muted">
               <summary className="flex cursor-pointer list-none items-center gap-1.5"><Info className="size-3.5" aria-hidden /> Wie wird das berechnet?</summary>
-              <p className="mt-1.5">Gebuchtes Guthaben liquider Konten − noch nicht bezahlte Fixkosten bis Monatsende − Rücklagen − reservierte Budgets. Erwartete Einnahmen ({formatCents(exp.open_cents)}) sind bewusst nicht enthalten.</p>
+              <p className="mt-1.5">Gebuchtes Guthaben liquider Konten − noch nicht bezahlte Fixkosten bis Monatsende − Rücklagen − reservierte Budgets. Erwartete Einnahmen ({formatCents(exp.open_cents)}) sind bewusst nicht enthalten.{family && " Nur gemeinsame Konten – deine privaten stehen getrennt darunter."}</p>
             </details>
-          </section>
+          </section>}
+
+          {!hasShared && (
+            <div className="grid grid-cols-3 gap-3">
+              {([["Ausgabe", ArrowUpRight, "expense"], ["Einnahme", ArrowDownLeft, "income"], ["Umbuchung", ArrowLeftRight, "transfer"]] as const).map(([label, Icon, kind]) => (
+                <button key={kind} onClick={() => openTx({ kind })} className="glass-card flex flex-col items-center gap-1.5 rounded-[20px] py-3 text-[12.5px] font-medium active:scale-95">
+                  <Icon className="size-5" aria-hidden />{label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* 1b · Privater Spielraum (getrennt) + Fixkosten & Abos */}
+          <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", all.priv && all.priv.accounts.length > 0 && "sm:grid-cols-2")}>
+            {all.priv && all.priv.accounts.length > 0 && (
+              <Link href="/finanzen/konten" aria-label="Dein privater Spielraum" className="glass-card flex flex-col rounded-[22px] p-4 active:scale-[0.99]">
+                <span className="flex items-center gap-2 text-[13px] text-muted"><Lock className="size-3.5" aria-hidden /> Dein privater Spielraum</span>
+                <span className={cn("mt-1 text-[26px] font-semibold leading-tight num", all.priv.free.free_cents < 0 && "text-danger")}>{formatCents(all.priv.free.free_cents)}</span>
+                <span className="text-[12.5px] text-muted num">≈ {formatCents(all.priv.daily_free_cents)} pro Tag · {all.priv.accounts.length} {all.priv.accounts.length === 1 ? "Konto" : "Konten"}</span>
+                <span className="text-[12px] text-muted">Nur für dich sichtbar – zählt nicht ins Gemeinsame</span>
+              </Link>
+            )}
+            <Link href="/finanzen/fixkosten" aria-label="Fixkosten und Abos" className="glass-card flex items-center gap-3 rounded-[22px] p-4 active:scale-[0.99]">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg,var(--primary),var(--accent-2))" }}><Repeat className="size-5" aria-hidden /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-muted">Fixkosten & Abos{family ? " · gemeinsam" : ""}</span>
+                {fixedShared.count > 0 ? (
+                  <>
+                    <span className="block text-[20px] font-semibold leading-tight num">{formatCents(fixedShared.monthly_cents)}<span className="text-[13px] font-normal text-muted"> / Monat</span></span>
+                    <span className="block text-[12px] text-muted num">{formatCents(fixedShared.yearly_cents)} / Jahr · {fixedShared.abos.count} {fixedShared.abos.count === 1 ? "Abo" : "Abos"} {formatCents(fixedShared.abos.monthly_cents)}</span>
+                    {fixedPriv && fixedPriv.count > 0 && <span className="block text-[12px] text-muted num">🔒 dazu privat {formatCents(fixedPriv.monthly_cents)} / Monat</span>}
+                  </>
+                ) : fixedPriv && fixedPriv.count > 0 ? (
+                  <span className="block text-[15px] font-semibold num">🔒 {formatCents(fixedPriv.monthly_cents)} / Monat privat</span>
+                ) : (
+                  <span className="block text-[14px] font-medium">Miete, Strom, Abos eintragen</span>
+                )}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
+            </Link>
+          </div>
 
           {/* 2 · Konten zum Wischen */}
-          <Section title="Konten" href="/finanzen/konten" linkText="Verwalten">
+          {hasShared && <Section title={family ? "Gemeinsame Konten" : "Konten"} href="/finanzen/konten" linkText="Verwalten">
             <div data-no-swipe className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
               {f.accounts.map((a, i) => {
                 const Icon = ACCOUNT_ICON[a.type ?? "custom"] ?? Wallet;
@@ -178,7 +235,7 @@ export function FinanceOverview() {
               </Link>
             </div>
             <p className="mt-2 px-1 text-[12.5px] text-muted">Gesamt <span className="font-semibold text-fg num">{formatCents(f.total_cents)}</span></p>
-          </Section>
+          </Section>}
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* 3 · Dieser Monat */}
@@ -206,15 +263,15 @@ export function FinanceOverview() {
             {/* 4 · Offene Fixkosten */}
             <Section title="Offene Fixkosten" href="/finanzen/fixkosten">
               <Card className="p-4">
-                {f.overdue.length > 0 && (
-                  <p className="mb-3 flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-[12px] text-warning"><AlertTriangle className="size-3.5" aria-hidden />{f.overdue.length} überfällig</p>
+                {all.overdue.length > 0 && (
+                  <p className="mb-3 flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-[12px] text-warning"><AlertTriangle className="size-3.5" aria-hidden />{all.overdue.length} überfällig</p>
                 )}
-                {f.obligations.length === 0 ? <Muted>Nichts mehr offen in diesem Monat.</Muted> : (
+                {all.obligations.length === 0 ? <Muted>Nichts mehr offen in diesem Monat.</Muted> : (
                   <ul className="space-y-2.5">
-                    {f.obligations.slice(0, 5).map((o) => (
+                    {[...all.obligations].sort((a, b) => (a.due_date < b.due_date ? -1 : 1)).slice(0, 5).map((o) => (
                       <li key={o.recurring_id + o.due_date} className="flex items-center gap-3 text-[14px]">
                         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-field text-center text-[11px] font-semibold leading-tight num">{formatDate(o.due_date).slice(0, 2)}<br />{formatDate(o.due_date).slice(3, 5)}</span>
-                        <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                        <span className="min-w-0 flex-1 truncate">{family && all.priv?.recurrings.some((r) => r.id === o.recurring_id) && <PrivateBadge className="mr-1" />}{o.name}</span>
                         <Amount cents={o.amount_cents} />
                       </li>
                     ))}
@@ -225,8 +282,8 @@ export function FinanceOverview() {
           </div>
 
           {/* 5 · Budgets */}
-          <Section title="Budgets" href={f.budgets.length ? "/finanzen/budgets" : undefined}>
-            {f.budgets.length === 0 ? (
+          <Section title="Budgets" href={all.budgets.length ? "/finanzen/budgets" : undefined}>
+            {all.budgets.length === 0 ? (
               <Link href="/finanzen/budgets?neu=budget" className="glass-card flex items-center gap-3 rounded-[22px] p-4 active:scale-[0.99]">
                 <span className="grid size-10 place-items-center rounded-xl bg-primary-soft text-primary"><PiggyBank className="size-5" aria-hidden /></span>
                 <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium">Erstes Budget festlegen</span><span className="block text-[12.5px] text-muted">Zum Beispiel für Lebensmittel – mit Warnung bei 75, 90 und 100 %.</span></span>
@@ -234,12 +291,12 @@ export function FinanceOverview() {
               </Link>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {f.budgets.slice(0, 4).map((b) => {
+                {all.budgets.slice(0, 4).map((b) => {
                   const pct = (b.spent_cents / Math.max(b.amount_cents, 1)) * 100;
                   return (
                     <Card key={b.id} className="p-4">
                       <div className="mb-2 flex items-baseline justify-between gap-2">
-                        <span className="truncate text-[14px] font-medium">{b.name}</span>
+                        <span className="truncate text-[14px] font-medium">{family && !b.household_id && <PrivateBadge className="mr-1" />}{b.name}</span>
                         <span className={cn("text-[12px] font-semibold num", b.level === "over" ? "text-danger" : b.level === "ok" ? "text-muted" : "text-warning")}>{Math.round(pct)} %</span>
                       </div>
                       <Progress value={pct} label={b.name} tone={b.level === "over" ? "danger" : b.level === "ok" ? "primary" : "warning"} />
@@ -254,9 +311,9 @@ export function FinanceOverview() {
           {/* 6 · Letzte Buchungen */}
           <Section title="Letzte Buchungen" href="/finanzen/buchungen">
             <Card className="p-1.5">
-              {f.txs.length === 0 ? <div className="p-2.5"><Muted>Noch keine Buchungen – tippe oben auf „Ausgabe“.</Muted></div> : (
+              {all.txs.length === 0 ? <div className="p-2.5"><Muted>Noch keine Buchungen – tippe oben auf „Ausgabe“.</Muted></div> : (
                 <ul>
-                  {f.txs.slice(0, 8).map((t) => {
+                  {all.txs.slice(0, 8).map((t) => {
                     const c = t.category_id ? cat.get(t.category_id) : undefined;
                     const Icon = t.kind === "income" ? ArrowDownLeft : t.kind === "transfer" ? ArrowLeftRight : ArrowUpRight;
                     return (
@@ -268,7 +325,7 @@ export function FinanceOverview() {
                             <Icon className="size-[18px]" aria-hidden />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[14px] font-medium">{t.description || t.counterparty || (t.kind === "transfer" ? "Umbuchung" : "Buchung")}</span>
+                            <span className="block truncate text-[14px] font-medium">{family && isPrivAcc(t.account_id) && <PrivateBadge className="mr-1" />}{t.description || t.counterparty || (t.kind === "transfer" ? "Umbuchung" : "Buchung")}</span>
                             <span className="block truncate text-[12px] text-muted">{formatDate(t.booked_on)}{c && ` · ${c.name}`}{t.status === "pending" && " · vorgemerkt"}</span>
                           </span>
                           <Amount cents={t.amount_cents} kind={t.kind} />

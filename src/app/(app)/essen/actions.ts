@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getAppContext, ownership } from "@/lib/server/context";
+import { getAppContext, ownership, scopeFilter } from "@/lib/server/context";
 import { dbError, formToObject, parseForm, type ActionResult } from "@/lib/server/actions";
 import { zDate, zMoneyOptional, zUuid } from "@/lib/validation";
 import { guessCategory, parseItem } from "@/lib/shopping";
@@ -103,7 +103,7 @@ export async function copyPreviousWeek(weekStart: string): Promise<ActionResult>
   if (!d.success) return { ok: false, error: "Ungültiges Datum" };
   const ctx = await getAppContext();
   const shift = (s: string, n: number) => { const t = new Date(`${s}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-  const filter = <Q extends { is: (c: string, v: null) => Q; eq: (c: string, v: string) => Q }>(q: Q) => ctx.scope === "family" && ctx.householdId ? q.eq("household_id", ctx.householdId) : q.is("household_id", null);
+  const filter = <Q extends { is: (c: string, v: null) => Q; or: (f: string) => Q }>(q: Q) => scopeFilter(q, ctx);
   const [{ data: prev }, { data: cur }] = await Promise.all([
     filter(ctx.supabase.from("meal_plans").select("plan_date, slot, recipe_id, title, servings")).gte("plan_date", shift(d.data, -7)).lte("plan_date", shift(d.data, -1)),
     filter(ctx.supabase.from("meal_plans").select("plan_date, slot")).gte("plan_date", d.data).lte("plan_date", shift(d.data, 6)),

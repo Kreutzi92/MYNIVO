@@ -1,6 +1,7 @@
 import { HandCoins } from "lucide-react";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { getAppContext } from "@/lib/server/context";
-import { loadFinance, expectedTotals } from "@/lib/server/finance";
+import { loadFinance, loadFinanceMerged, expectedTotals } from "@/lib/server/finance";
 import { formatCents } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,9 +19,12 @@ const TONE: Record<string, "neutral" | "info" | "primary" | "success" | "warning
 
 export default async function ExpectedPage() {
   const ctx = await getAppContext();
-  const f = await loadFinance(ctx);
-  const t = expectedTotals(f.expected, f.today);
-  const accounts = f.accounts.map((a) => ({ id: a.account_id!, name: a.name! }));
+  // Listen inkl. eigener privater Einträge (🔒), Summen nur gemeinsam (Variante A)
+  const [f, shared] = await Promise.all([loadFinanceMerged(ctx), loadFinance(ctx)]);
+  const fam = ctx.scope === "family";
+  const t = expectedTotals(shared.expected, f.today);
+  const privIds = new Set(f.privateAccountIds);
+  const accounts = f.accounts.map((a) => ({ id: a.account_id!, name: `${privIds.has(a.account_id!) ? "🔒 " : ""}${a.name!}` }));
   const rows = f.expected as unknown as ExpectedRow[];
   const open = rows.filter((e) => !["received", "rejected"].includes(e.status));
   const closed = rows.filter((e) => ["received", "rejected"].includes(e.status));
@@ -40,7 +44,7 @@ export default async function ExpectedPage() {
               return (
                 <div key={e.id} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-medium">{e.title} <Badge tone={overdue ? "danger" : TONE[e.status]}>{overdue && e.status !== "overdue" ? "Überfällig" : EI_STATUS_LABEL[e.status]}</Badge></p>
+                    <p className="flex flex-wrap items-center gap-2 font-medium">{fam && !(e as { household_id?: string | null }).household_id && <PrivateBadge />}{e.title} <Badge tone={overdue ? "danger" : TONE[e.status]}>{overdue && e.status !== "overdue" ? "Überfällig" : EI_STATUS_LABEL[e.status]}</Badge></p>
                     <p className="text-[12px] text-muted">{EI_TYPE_LABEL[e.income_type]} · erwartet {formatDate(e.expected_on)}</p>
                     {e.received_cents > 0 && e.status !== "received" && <Progress className="mt-2 max-w-xs" value={(e.received_cents / e.amount_cents) * 100} tone="success" label="Bereits eingegangen" />}
                   </div>

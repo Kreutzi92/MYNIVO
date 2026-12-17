@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { getAppContext } from "@/lib/server/context";
+import { getAppContext, sharedOrMine } from "@/lib/server/context";
 import { todayIn } from "@/lib/dates";
 import { PageHeader } from "@/components/shell/page-header";
 import { VehicleDetail } from "../client";
@@ -16,8 +16,9 @@ export default async function VehiclePage({ params }: PageProps<"/fahrzeuge/[id]
   const { data: v } = await sb.from("vehicles").select("*").eq("id", id).maybeSingle();
   if (!v) notFound();
   const family = !!v.household_id;
-  let accQ = sb.from("account_balances").select("account_id, name").eq("archived", false);
-  accQ = family ? accQ.eq("household_id", v.household_id!) : accQ.is("household_id", null).eq("owner_id", ctx.user.id);
+  let accQ = sb.from("account_balances").select("account_id, name, household_id").eq("archived", false);
+  // Gemeinsames Fahrzeug: gemeinsame Konten + eigene private (🔒) – getankt wird oft privat
+  accQ = family ? accQ.or(sharedOrMine(v.household_id!)) : accQ.is("household_id", null).eq("owner_id", ctx.user.id);
   const [{ data: fuel }, { data: maint }, { data: accounts }] = await Promise.all([
     sb.from("fuel_entries").select("id, filled_on, odometer_km, liters, kwh, total_cents, full_tank, transaction_id").eq("vehicle_id", id).order("odometer_km", { ascending: false }),
     sb.from("maintenance_entries").select("id, done_on, kind, odometer_km, cost_cents, note, next_due, transaction_id").eq("vehicle_id", id).order("done_on", { ascending: false }),
@@ -33,7 +34,7 @@ export default async function VehiclePage({ params }: PageProps<"/fahrzeuge/[id]
         today={todayIn(ctx.settings.timezone)}
         canWrite={canWrite}
         scope={family ? "family" : "me"}
-        accounts={(accounts ?? []).map((a) => ({ id: a.account_id!, name: a.name! }))}
+        accounts={(accounts ?? []).map((a) => ({ id: a.account_id!, name: `${family && !a.household_id ? "🔒 " : ""}${a.name!}` }))}
         fuel={(fuel ?? []).map((f) => ({ ...f, liters: f.liters === null ? null : Number(f.liters), kwh: f.kwh === null ? null : Number(f.kwh), total_cents: Number(f.total_cents) }))}
         maintenance={(maint ?? []).map((m) => ({ ...m, kind: m.kind as "inspection" | "hu" | "repair" | "tires" | "oil" | "other", cost_cents: Number(m.cost_cents) }))}
       />

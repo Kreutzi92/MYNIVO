@@ -1,6 +1,7 @@
 import { Target } from "lucide-react";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { getAppContext } from "@/lib/server/context";
-import { loadFinance } from "@/lib/server/finance";
+import { loadFinanceMerged } from "@/lib/server/finance";
 import { formatCents } from "@/lib/money";
 import { diffDays, formatDate } from "@/lib/dates";
 import { Card } from "@/components/ui/card";
@@ -12,7 +13,9 @@ export const metadata = { title: "Sparziele" };
 
 export default async function SavingsPage() {
   const ctx = await getAppContext();
-  const f = await loadFinance(ctx);
+  // Gemeinsame Einträge + eigene private (🔒); jeder Eintrag ist in seinem Bereich berechnet
+  const f = await loadFinanceMerged(ctx);
+  const fam = ctx.scope === "family";
   return (
     <div className="space-y-4">
       <div className="flex justify-end"><SavingsDialog scope={ctx.scope} /></div>
@@ -31,7 +34,7 @@ export default async function SavingsPage() {
                   <div className="flex items-center gap-4">
                     <Ring value={pct} tone={pct >= 100 ? "success" : "primary"}>{Math.min(999, Math.round(pct))} %</Ring>
                     <div>
-                      <p className="font-medium">{g.name}</p>
+                      <p className="flex items-center gap-1.5 font-medium">{fam && !g.household_id && <PrivateBadge />}{g.name}</p>
                       <p className="text-[12px] text-muted num">{formatCents(have)} von {formatCents(g.target_cents)}</p>
                     </div>
                   </div>
