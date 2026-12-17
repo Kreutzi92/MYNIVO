@@ -45,6 +45,9 @@ export function DashboardHero({ scope }: { scope: "me" | "family" }) {
                   <p className="truncate text-[12.5px] text-muted">
                     {members ? (others.length ? `Du, ${joinNames(others.map((m) => m.name))}` : "Bisher nur du") : "\u00a0"}
                   </p>
+                  {members && others.length === 0 && (
+                    <Link href="/einstellungen/haushalt#beitreten" className="text-[12.5px] font-medium text-primary">Selbst eingeladen worden? Code eingeben</Link>
+                  )}
                 </div>
                 {members && others.length === 0 && p.level >= 4 && (
                   <Link href="/einstellungen/haushalt#einladungen"

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formToObject, parseForm, type ActionResult } from "@/lib/server/actions";
 import { zPassword } from "@/lib/validation";
+import { inviteTokenFromPath } from "@/lib/invite-memory";
 
 async function origin() {
   const env = process.env.NEXT_PUBLIC_SITE_URL;
@@ -59,13 +60,15 @@ export async function signUp(_: ActionResult | null, fd: FormData): Promise<Acti
   const p = parseForm(signUpSchema, formToObject(fd));
   if (!p.ok) return p;
   const supabase = await createClient();
+  const target = afterSignUp(p.data.next);
+  const invite = inviteTokenFromPath(target);
   const { error } = await supabase.auth.signUp({
     email: p.data.email,
     password: p.data.password,
     options: {
-      data: { first_name: p.data.first_name, privacy_consent_at: new Date().toISOString() },
+      data: { first_name: p.data.first_name, privacy_consent_at: new Date().toISOString(), ...(invite ? { invite_token: invite } : {}) },
       // Über einen Einladungslink gekommen? Nach der Bestätigung direkt dorthin zurück.
-      emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(afterSignUp(p.data.next))}`,
+      emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(target)}`,
     },
   });
   if (error) {

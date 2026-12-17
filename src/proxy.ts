@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { INVITE_COOKIE, INVITE_COOKIE_OPTS, inviteTokenFromPath } from "@/lib/invite-memory";
 
 const PUBLIC_PATHS = ["/anmelden", "/registrieren", "/passwort-vergessen", "/auth", "/datenschutz", "/impressum", "/offline"];
 
@@ -31,7 +32,11 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/anmelden";
     url.search = "";
     url.searchParams.set("weiter", path);
-    return NextResponse.redirect(url);
+    const res = NextResponse.redirect(url);
+    // Einladungslink merken – damit niemand im Onboarding aus Versehen einen eigenen Haushalt gründet
+    const invite = inviteTokenFromPath(path);
+    if (invite) res.cookies.set(INVITE_COOKIE, invite, INVITE_COOKIE_OPTS);
+    return res;
   }
   if (isAuthed && (path === "/anmelden" || path === "/registrieren")) {
     const url = request.nextUrl.clone();

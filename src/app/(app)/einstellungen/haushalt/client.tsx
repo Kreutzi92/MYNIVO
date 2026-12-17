@@ -40,9 +40,12 @@ const TYPE_LABEL: Record<string, string> = { single: "Single", couple: "Paar", f
 export function HouseholdSettings({ meId, households, active, members, invites }: Props) {
   const isAdmin = (active?.level ?? -1) >= 4;
   const isOwner = active?.role === "owner";
+  // Allein im Haushalt? Dann ist „Beitreten“ meist das, was man sucht (z. B. nach einer Einladung) – nach oben.
+  const alone = !active || members.length <= 1;
   return (
     <>
       {households.length > 1 && <SwitchCard households={households} activeId={active?.id ?? null} />}
+      {alone && <JoinCard highlight />}
 
       {active ? (
         <>
@@ -109,18 +112,7 @@ export function HouseholdSettings({ meId, households, active, members, invites }
             )}
           </ActionForm>
         </SettingsCard>
-        <SettingsCard title="Haushalt beitreten" className="mb-0">
-          <ActionForm action={joinHousehold} className="space-y-3">
-            {(s) => (
-              <>
-                <Field label="Einladungscode" htmlFor="join-code" error={fieldError(s, "code")} hint="8 Zeichen, vom Admin des Haushalts">
-                  <Input id="join-code" name="code" maxLength={9} autoCapitalize="characters" className="text-center tracking-[0.3em] uppercase num" required />
-                </Field>
-                <SubmitButton variant="secondary">Beitreten</SubmitButton>
-              </>
-            )}
-          </ActionForm>
-        </SettingsCard>
+        {!alone && <JoinCard />}
       </div>
     </>
   );
@@ -309,5 +301,24 @@ function DeleteHousehold({ id, name }: { id: string; name: string }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function JoinCard({ highlight = false }: { highlight?: boolean }) {
+  return (
+    <SettingsCard id="beitreten" title={highlight ? "Eingeladen worden? Hier beitreten" : "Haushalt beitreten"}
+      description={highlight ? "Gib den 8-stelligen Code ein, den du bekommen hast. Danach seid ihr in einem gemeinsamen Haushalt." : undefined}
+      className={highlight ? "border-primary/40" : "mb-0"}>
+      <ActionForm action={joinHousehold} className="space-y-3">
+        {(s) => (
+          <>
+            <Field label="Einladungscode" htmlFor="join-code" error={fieldError(s, "code")} hint="8 Zeichen, vom Admin des Haushalts">
+              <Input id="join-code" name="code" maxLength={9} autoCapitalize="characters" className="text-center tracking-[0.3em] uppercase num" required />
+            </Field>
+            <SubmitButton variant={highlight ? "primary" : "secondary"}>Beitreten</SubmitButton>
+          </>
+        )}
+      </ActionForm>
+    </SettingsCard>
   );
 }

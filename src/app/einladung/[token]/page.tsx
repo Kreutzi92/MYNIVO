@@ -7,6 +7,7 @@ import { requireUser, ROLE_LABEL } from "@/lib/server/context";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/tz";
 import { AcceptForm } from "./accept-form";
+import { declineInvite } from "./actions";
 
 export const metadata = { title: "Einladung", robots: { index: false } };
 
@@ -25,8 +26,11 @@ export default async function InvitePage({ params }: PageProps<"/einladung/[toke
           <>
             <h1 className="text-xl font-semibold">Einladung zu „{inv.household_name}“</h1>
             <p className="mt-2 text-sm text-muted">Du trittst als <strong>{ROLE_LABEL[inv.role]}</strong> bei. Gültig bis {formatDateTime(inv.expires_at)}.</p>
-            <p className="mt-2 text-sm text-muted">Deine privaten Daten bleiben privat. Geteilt wird nur, was du in „Unsere Familie“ anlegst oder freigibst.</p>
+            <p className="mt-2 text-sm text-muted">Ihr seht dann alles Gemeinsame zusammen. Was du als „🔒 Nur für mich“ anlegst, bleibt privat.</p>
             <AcceptForm token={token} />
+            <form action={declineInvite} className="mt-3">
+              <button type="submit" className="text-[13px] text-muted underline-offset-2 hover:underline">Nein danke – eigenen Haushalt gründen</button>
+            </form>
           </>
         ) : (
           <>

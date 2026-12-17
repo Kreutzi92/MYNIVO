@@ -5,6 +5,21 @@ import { z } from "zod";
 import { requireUser } from "@/lib/server/context";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/server/actions";
+import { cookies } from "next/headers";
+import { INVITE_COOKIE } from "@/lib/invite-memory";
+
+/** Gemerkten Einladungslink vergessen (Cookie + Konto). */
+async function forgetInvite(supabase: Awaited<ReturnType<typeof createClient>>) {
+  (await cookies()).delete(INVITE_COOKIE);
+  await supabase.auth.updateUser({ data: { invite_token: null } });
+}
+
+/** „Nein danke“: eigenen Haushalt gründen statt beizutreten. */
+export async function declineInvite(): Promise<void> {
+  await requireUser();
+  await forgetInvite(await createClient());
+  redirect("/onboarding");
+}
 
 export async function acceptInviteToken(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const token = z.string().min(20).max(200).safeParse(fd.get("token"));
@@ -20,6 +35,7 @@ export async function acceptInviteToken(_: ActionResult | null, fd: FormData): P
     active_household_id: data,
     ...(fresh ? { onboarding_step: Math.max(s?.onboarding_step ?? 1, 5) } : {}),
   }).eq("user_id", user.id);
+  await forgetInvite(supabase);
   revalidatePath("/", "layout");
   redirect(fresh ? "/onboarding" : "/uebersicht");
 }
