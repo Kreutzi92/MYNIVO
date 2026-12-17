@@ -1,3 +1,5 @@
+import { contractDates } from "./contracts";
+
 /**
  * Fixkosten & Abos: rechnet alle wiederkehrenden Zahlungen auf Monat und Jahr um,
  * gruppiert sie (Wohnen, Abos, Versicherungen …) und findet bald endende Verträge.
@@ -14,6 +16,8 @@ export type FixedCostInput = {
   start_date: string;
   end_date: string | null;
   contract_end: string | null;
+  notice_months?: number | null;
+  vehicle_id?: string | null;
   active?: boolean;
 };
 
@@ -79,9 +83,15 @@ export function summarizeFixedCosts(list: FixedCostInput[], today: string, opts:
   const abos = expenses.filter((r) => ABO_TYPES.includes(r.obligation_type));
 
   const soonLimit = addDaysIso(today, opts.soonDays ?? 90);
+  // Mit Kündigungsfrist zählt der Stichtag (bis wann kündigen), sonst das Vertragsende
   const endingSoon = running
-    .filter((r) => r.contract_end && r.contract_end >= today && r.contract_end <= soonLimit)
-    .sort((a, b) => (a.contract_end! < b.contract_end! ? -1 : 1));
+    .map((r) => {
+      const d = contractDates(r.contract_end, r.notice_months ?? null, today);
+      const act = d ? d.deadline : r.contract_end;
+      return { ...r, act_by: act, contract_next_end: d?.end ?? r.contract_end };
+    })
+    .filter((r) => r.act_by && r.act_by >= today && r.act_by <= soonLimit)
+    .sort((a, b) => (a.act_by! < b.act_by! ? -1 : 1));
 
   return {
     count: expenses.length,

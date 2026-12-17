@@ -41,6 +41,20 @@ export function AppDataProvider({ params, children }: { params: DataParams; chil
     return () => { clearTimeout(t); stop(); };
   }, [params.userId]);
 
+  // Erinnerungen (Kündigungsfristen, HU, Fälligkeiten …) einmal am Tag erzeugen – nicht erst, wenn jemand die Glocke öffnet
+  useEffect(() => {
+    const key = `mynivo-reminders:${params.userId}`;
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: params.timezone }).format(new Date());
+    try { if (localStorage.getItem(key) === today) return; } catch { return; }
+    const t = setTimeout(async () => {
+      const { error } = await createClient().rpc("generate_my_reminders");
+      if (error) return;
+      try { localStorage.setItem(key, today); } catch {}
+      invalidateAppData();
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [params.userId, params.timezone]);
+
   const content = <ParamsContext.Provider value={params}>{children}</ParamsContext.Provider>;
   if (!persister) return <QueryClientProvider client={qc}>{content}</QueryClientProvider>;
   return (

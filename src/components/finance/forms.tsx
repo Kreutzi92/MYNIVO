@@ -11,6 +11,7 @@ import { VisibilityField } from "@/components/forms/visibility-field";
 import { notify, RowMenu, useDelete } from "@/components/forms/row-actions";
 import { centsToInput, formatCents, parseMoney } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
+import { noticeLabel } from "@/lib/finance/contracts";
 import { EI_STATUS_LABEL, EI_TYPE_LABEL, FREQ_LABEL, OBLIGATION_LABEL } from "@/lib/labels";
 import type { ActionResult } from "@/lib/server/actions";
 import {
@@ -39,8 +40,11 @@ function CategorySelect({ categories, kind, value, name = "category_id" }: { cat
 export type RecurringRow = {
   id: string; name: string; kind: string; amount_cents: number; account_id: string; category_id: string | null; obligation_type: string;
   frequency: string; interval_count: number; start_date: string; end_date: string | null; is_certain: boolean; notice_period: string | null;
-  contract_end: string | null; note: string | null;
+  contract_end: string | null; note: string | null; vehicle_id?: string | null; notice_months?: number | null;
 };
+type VehicleOpt = { id: string; name: string };
+/** Vorbelegung für neue Verträge, z. B. „Kfz-Versicherung“ direkt am Fahrzeug */
+export type RecurringPreset = Partial<Pick<RecurringRow, "name" | "obligation_type" | "frequency" | "amount_cents" | "contract_end" | "notice_months" | "vehicle_id" | "start_date">>;
 
 /** Schnellvorlagen: ein Tipp setzt Typ, Bezeichnung und Rhythmus. */
 const RECURRING_PRESETS: { label: string; type: string; frequency?: string; kind?: "income" }[] = [
@@ -52,12 +56,15 @@ const RECURRING_PRESETS: { label: string; type: string; frequency?: string; kind
 ];
 const PER_YEAR_F: Record<string, number> = { weekly: 52, monthly: 12, quarterly: 4, half_yearly: 2, yearly: 1 };
 
-function RecurringFields({ r, accounts, categories, today, s }: { r?: RecurringRow; accounts: Opt[]; categories: Cat[]; today: string; s: S }) {
-  const [kind, setKind] = useState<"expense" | "income">((r?.kind as "expense" | "income") ?? "expense");
-  const [type, setType] = useState(r?.obligation_type ?? "custom");
-  const [name, setName] = useState(r?.name ?? "");
-  const [amount, setAmount] = useState(r ? centsToInput(Math.abs(r.amount_cents)) : "");
-  const [freq, setFreq] = useState(r?.frequency ?? "monthly");
+function RecurringFields({ r, accounts, categories, today, s, vehicles = [], preset }: { r?: RecurringRow; accounts: Opt[]; categories: Cat[]; today: string; s: S; vehicles?: VehicleOpt[]; preset?: RecurringPreset }) {
+  const [kind, setKind] = useState<"expense" | "income">((r?.kind as "expense" | "income") ?? (preset?.amount_cents && preset.amount_cents > 0 ? "income" : "expense"));
+  const [type, setType] = useState(r?.obligation_type ?? preset?.obligation_type ?? "custom");
+  const [name, setName] = useState(r?.name ?? preset?.name ?? "");
+  const [amount, setAmount] = useState(r ? centsToInput(Math.abs(r.amount_cents)) : preset?.amount_cents ? centsToInput(Math.abs(preset.amount_cents)) : "");
+  const [freq, setFreq] = useState(r?.frequency ?? preset?.frequency ?? "monthly");
+  const vehicleId = r?.vehicle_id ?? preset?.vehicle_id ?? "";
+  const notice = r?.notice_months ?? preset?.notice_months ?? null;
+  const contractEnd = r?.contract_end ?? preset?.contract_end ?? "";
   const [every, setEvery] = useState(String(r?.interval_count ?? 1));
   const cents = parseMoney(amount) ?? 0;
   const yearly = Math.round((cents * (PER_YEAR_F[freq] ?? 12)) / Math.max(1, Number(every) || 1));
@@ -68,7 +75,7 @@ function RecurringFields({ r, accounts, categories, today, s }: { r?: RecurringR
   return (
     <>
       {r && <input type="hidden" name="id" value={r.id} />}
-      {!r && (
+      {!r && !preset && (
         <div>
           <p className="mb-1.5 text-[12.5px] font-medium text-muted">Schnell wählen</p>
           <div className="flex flex-wrap gap-1.5">
@@ -99,15 +106,29 @@ function RecurringFields({ r, accounts, categories, today, s }: { r?: RecurringR
         <Field label="Konto" htmlFor="racc" error={fieldError(s, "account_id")}>
           <Select id="racc" name="account_id" defaultValue={r?.account_id ?? accounts[0]?.id}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
-        <Field label={r ? "Fällig ab" : "Nächste Abbuchung"} htmlFor="rs" error={fieldError(s, "start_date")} hint={r ? undefined : "nicht Vertragsbeginn"}><Input id="rs" type="date" name="start_date" defaultValue={r?.start_date ?? today} required /></Field>
+        <Field label={r ? "Fällig ab" : "Nächste Abbuchung"} htmlFor="rs" error={fieldError(s, "start_date")} hint={r ? undefined : "nicht Vertragsbeginn"}><Input id="rs" type="date" name="start_date" defaultValue={r?.start_date ?? preset?.start_date ?? today} required /></Field>
       </div>
-      <details className="rounded-2xl bg-field/60 px-3.5 py-2.5" open={!!(r?.notice_period || r?.contract_end || r?.end_date || (r?.interval_count ?? 1) > 1)}>
-        <summary className="cursor-pointer text-[13.5px] font-medium">Vertrag & mehr <span className="font-normal text-muted">– Kündigungsfrist, Vertragsende, Kategorie</span></summary>
+      <details className="rounded-2xl bg-field/60 px-3.5 py-2.5" open={!!(notice != null || contractEnd || r?.end_date || (r?.interval_count ?? 1) > 1 || vehicleId)}>
+        <summary className="cursor-pointer text-[13.5px] font-medium">Vertrag & mehr <span className="font-normal text-muted">– Kündigungsfrist, Vertragsende, Fahrzeug</span></summary>
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Kündigungsfrist" htmlFor="rnp" hint="optional"><Input id="rnp" name="notice_period" defaultValue={r?.notice_period ?? ""} placeholder="z. B. 1 Monat" /></Field>
-            <Field label="Vertragsende" htmlFor="rce" hint="erinnert vorher"><Input id="rce" type="date" name="contract_end" defaultValue={r?.contract_end ?? ""} /></Field>
+            <Field label="Vertrag endet am" htmlFor="rce" hint="verlängert sich sonst jährlich"><Input id="rce" type="date" name="contract_end" defaultValue={contractEnd} /></Field>
+            <Field label="Kündigungsfrist" htmlFor="rnm" hint="erinnert 30 Tage vorher">
+              <Select id="rnm" name="notice_months" defaultValue={notice == null ? "" : String(notice)}>
+                <option value="">keine / unbekannt</option>
+                {[0, 1, 2, 3, 6, 12, 24].map((m) => <option key={m} value={m}>{noticeLabel(m)}</option>)}
+              </Select>
+            </Field>
           </div>
+          {vehicles.length > 0 && (
+            <Field label="Gehört zu Fahrzeug" htmlFor="rveh" hint="zählt dann in die Fahrzeugkosten">
+              <Select id="rveh" name="vehicle_id" defaultValue={vehicleId}>
+                <option value="">kein Fahrzeug</option>
+                {vehicles.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </Select>
+            </Field>
+          )}
+          {vehicles.length === 0 && vehicleId && <input type="hidden" name="vehicle_id" value={vehicleId} />}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Alle … (Rhythmus)" htmlFor="ri" hint="2 = z. B. alle 2 Monate"><Input id="ri" name="interval_count" type="number" min={1} max={24} value={every} onChange={(e) => setEvery(e.target.value)} /></Field>
             <Field label="Läuft bis" htmlFor="re" hint="optional"><Input id="re" type="date" name="end_date" defaultValue={r?.end_date ?? ""} /></Field>
@@ -125,16 +146,20 @@ function RecurringFields({ r, accounts, categories, today, s }: { r?: RecurringR
   );
 }
 
-export function RecurringDialog(p: { accounts: Opt[]; categories: Cat[]; today: string }) {
+export function RecurringDialog({ trigger, title, description, openParam = "fixkosten", ...p }: {
+  accounts: Opt[]; categories: Cat[]; today: string; vehicles?: VehicleOpt[]; preset?: RecurringPreset;
+  trigger?: React.ReactNode; title?: string; description?: string; openParam?: string | null;
+}) {
   if (!p.accounts.length) return null;
   return (
-    <FormDialog title="Fixkosten oder Abo eintragen" description="Miete, Strom, Streaming, Versicherung … – die App rechnet alles auf Monat und Jahr um." action={saveRecurring} openParam="fixkosten" trigger={<Button size="sm"><Plus /> Eintragen</Button>}>
+    <FormDialog title={title ?? "Fixkosten oder Abo eintragen"} description={description ?? "Miete, Strom, Streaming, Versicherung … – die App rechnet alles auf Monat und Jahr um."}
+      action={saveRecurring} openParam={openParam ?? undefined} trigger={trigger ?? <Button size="sm"><Plus /> Eintragen</Button>}>
       {(s) => <RecurringFields {...p} s={s} />}
     </FormDialog>
   );
 }
 
-export function RecurringActions({ r, ...p }: { r: RecurringRow; accounts: Opt[]; categories: Cat[]; today: string }) {
+export function RecurringActions({ r, ...p }: { r: RecurringRow; accounts: Opt[]; categories: Cat[]; today: string; vehicles?: VehicleOpt[] }) {
   const [edit, setEdit] = useState(false);
   const del = useDelete();
   return (

@@ -1,4 +1,5 @@
 "use server";
+import { noticeLabel } from "@/lib/finance/contracts";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getAppContext, ownership, type AppContext } from "@/lib/server/context";
@@ -240,8 +241,9 @@ const recurringSchema = z.object({
   start_date: zDate,
   end_date: zDateOptional,
   is_certain: zBool,
-  notice_period: zOptText(80),
+  notice_months: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0).max(36)]).optional(),
   contract_end: zDateOptional,
+  vehicle_id: zUuid.optional().or(z.literal("").transform(() => undefined)),
   note: zOptText(1000),
 });
 
@@ -249,12 +251,20 @@ export async function saveRecurring(_: ActionResult | null, fd: FormData): Promi
   const p = parseForm(recurringSchema, formToObject(fd));
   if (!p.ok) return p;
   const ctx = await getAppContext();
-  const { id, amount, kind, ...rest } = p.data;
-  const row = { ...rest, kind, amount_cents: kind === "expense" ? -amount : amount, category_id: rest.category_id ?? null };
+  const { id, amount, kind, notice_months, ...rest } = p.data;
+  const months = notice_months ?? null;
+  const row = {
+    ...rest, kind, amount_cents: kind === "expense" ? -amount : amount, category_id: rest.category_id ?? null,
+    vehicle_id: rest.vehicle_id ?? null,
+    // Frist als Zahl (für Stichtag & Erinnerung) und lesbar für ältere Ansichten
+    notice_months: months, notice_period: noticeLabel(months),
+  };
   const { error } = id
     ? await ctx.supabase.from("recurring_transactions").update(row).eq("id", id)
     : await ctx.supabase.from("recurring_transactions").insert({ ...row, owner_id: ctx.user.id });
-  return error ? dbError(error) : done("Fixkosten gespeichert.");
+  if (error) return dbError(error);
+  if (row.vehicle_id) revalidatePath(`/fahrzeuge/${row.vehicle_id}`);
+  return done("Fixkosten gespeichert.");
 }
 
 export async function deleteRecurring(id: string): Promise<ActionResult> {

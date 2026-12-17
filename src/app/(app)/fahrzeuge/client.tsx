@@ -14,7 +14,7 @@ import { SubmitButton, fieldError } from "@/components/forms/form-kit";
 import { VisibilityField } from "@/components/forms/visibility-field";
 import { RowMenu, useDelete, useRun } from "@/components/forms/row-actions";
 import { addDays, formatDate } from "@/lib/dates";
-import { centsToInput, formatCents } from "@/lib/money";
+import { formatCents } from "@/lib/money";
 import { averageConsumption, consumptionIntervals, costPerKm, currentOdometer, dueStatus, FUEL_LABEL, MAINT_LABEL, type FuelType } from "@/lib/vehicles";
 import type { ActionResult } from "@/lib/server/actions";
 import { cn } from "@/lib/utils";
@@ -49,11 +49,9 @@ function VehicleFields({ v, s, scope }: { v?: Vehicle; s: ActionResult | null; s
         <Field label="Modell" htmlFor="v-mo"><Input id="v-mo" name="model" defaultValue={v?.model ?? ""} /></Field>
         <Field label="Kennzeichen" htmlFor="v-p"><Input id="v-p" name="plate" defaultValue={v?.plate ?? ""} className="uppercase" /></Field>
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="km-Stand (Start)" htmlFor="v-o" error={fieldError(s, "initial_odometer_km")}><Input id="v-o" name="initial_odometer_km" inputMode="numeric" className="num" defaultValue={v?.initial_odometer_km ?? ""} /></Field>
-        <Field label="Versicherung/Jahr" htmlFor="v-i" error={fieldError(s, "insurance")}><Input id="v-i" name="insurance" inputMode="decimal" className="num" defaultValue={v ? centsToInput(v.insurance_yearly_cents) : ""} /></Field>
-        <Field label="Steuer/Jahr" htmlFor="v-t" error={fieldError(s, "tax")}><Input id="v-t" name="tax" inputMode="decimal" className="num" defaultValue={v ? centsToInput(v.tax_yearly_cents) : ""} /></Field>
-      </div>
+      <Field label="km-Stand (Start)" htmlFor="v-o" error={fieldError(s, "initial_odometer_km")} hint="Versicherung, Steuer & Leasing trägst du danach am Fahrzeug unter „Verträge“ ein">
+        <Input id="v-o" name="initial_odometer_km" inputMode="numeric" className="num" defaultValue={v?.initial_odometer_km ?? ""} />
+      </Field>
       <div className="grid grid-cols-3 gap-3">
         <Field label="HU fällig (Monat)" htmlFor="v-h"><Input id="v-h" type="month" defaultValue={v?.hu_due?.slice(0, 7) ?? ""} onChange={(e) => { const h = e.currentTarget.form?.elements.namedItem("hu_due") as HTMLInputElement | null; if (h) h.value = e.target.value ? huEndOfMonth(e.target.value) : ""; }} /></Field>
         <input type="hidden" name="hu_due" defaultValue={v?.hu_due ?? ""} />
@@ -83,8 +81,8 @@ function AccountSelect({ accounts }: { accounts: Account[] }) {
   );
 }
 
-export function VehicleDetail({ v, today, canWrite, scope, accounts, fuel, maintenance }: {
-  v: Vehicle; today: string; canWrite: boolean; scope: "me" | "family"; accounts: Account[]; fuel: Fuel[]; maintenance: Maint[];
+export function VehicleDetail({ v, today, canWrite, scope, accounts, fuel, maintenance, contractYearlyCents = null }: {
+  v: Vehicle; today: string; canWrite: boolean; scope: "me" | "family"; accounts: Account[]; fuel: Fuel[]; maintenance: Maint[]; contractYearlyCents?: number | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"fuel" | "maint">("fuel");
@@ -105,7 +103,7 @@ export function VehicleDetail({ v, today, canWrite, scope, accounts, fuel, maint
     const after = fuel.filter((f) => f.filled_on > yearFrom).map((f) => f.odometer_km);
     return before.length ? Math.max(...before) : after.length ? Math.min(...after) : odo;
   }, [fuel, yearFrom, odo]);
-  const cost = costPerKm({ from: yearFrom, to: today, fuel, maintenance: maintenance.map((m) => ({ done_on: m.done_on, cost_cents: m.cost_cents })), yearlyFixedCents: (v.insurance_yearly_cents ?? 0) + (v.tax_yearly_cents ?? 0), kmDriven: odo - odoYearAgo });
+  const cost = costPerKm({ from: yearFrom, to: today, fuel, maintenance: maintenance.map((m) => ({ done_on: m.done_on, cost_cents: m.cost_cents })), yearlyFixedCents: contractYearlyCents ?? (v.insurance_yearly_cents ?? 0) + (v.tax_yearly_cents ?? 0), kmDriven: odo - odoYearAgo });
   const lastFuel = [...fuel].sort((a, b) => b.odometer_km - a.odometer_km)[0];
   const hu = dueStatus(v.hu_due, today);
   const service = dueStatus(v.service_due, today);

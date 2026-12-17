@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { toast } from "sonner";
@@ -24,7 +25,7 @@ import { deleteEvent, importIcs, moveEvent, saveCalendar, saveEvent, deleteCalen
 import { invalidateAppData } from "@/lib/data/query-client";
 
 export type View = "month" | "week" | "day" | "agenda";
-type Cal = { id: string; name: string; color: string; shared: boolean; writable: boolean; is_default: boolean };
+type Cal = { id: string; name: string; color: string; shared: boolean; writable: boolean; is_default: boolean; virtual?: boolean };
 type Member = { id: string; name: string; color: string | null };
 type Child = { id: string; first_name: string; color: string };
 
@@ -96,7 +97,7 @@ export function CalendarView(props: {
           <DropdownContent>
             <DropdownItem onSelect={() => setManage(true)}><Pencil /> Kalender verwalten</DropdownItem>
             <DropdownItem onSelect={() => setImportOpen(true)}><Upload /> ICS importieren</DropdownItem>
-            {calendars.map((c) => <DropdownItem key={c.id} asChild><a href={`/kalender/export?kalender=${c.id}`} download><Download /> {c.name} exportieren</a></DropdownItem>)}
+            {calendars.filter((c) => !c.virtual).map((c) => <DropdownItem key={c.id} asChild><a href={`/kalender/export?kalender=${c.id}`} download><Download /> {c.name} exportieren</a></DropdownItem>)}
           </DropdownContent>
         </Dropdown>
         {writable.length > 0 && <Button size="sm" onClick={() => setEditing({ date: view === "month" || view === "agenda" ? today : date })}><Plus /> Termin</Button>}
@@ -138,7 +139,7 @@ export function CalendarView(props: {
         onClose={() => setDetail(null)} onEdit={() => { setEditing({ event: detail }); setDetail(null); }} />}
       {editing && <EventDialog {...editing} calendars={writable} members={props.members} childList={props.children} tz={tz}
         hasHousehold={props.hasHousehold} scope={props.scope} onClose={() => setEditing(null)} />}
-      {manage && <ManageCalendars calendars={calendars} scope={props.scope} onClose={() => setManage(false)} />}
+      {manage && <ManageCalendars calendars={calendars.filter((c) => !c.virtual)} scope={props.scope} onClose={() => setManage(false)} />}
       {importOpen && (
         <Dialog open onOpenChange={setImportOpen}>
           <DialogContent title="ICS-Datei importieren" description="Termine aus Google, Apple oder Outlook. Ein erneuter Import aktualisiert statt zu verdoppeln.">
@@ -415,8 +416,9 @@ function EventDetail({ e, tz, memberName, childList, calendars, onClose, onEdit 
           {e.attendee_ids.length > 0 && <p className="flex items-center gap-2"><Users className="size-4 text-muted" /> {e.attendee_ids.map(memberName).join(", ")}</p>}
           {e.child_id && <p className="flex items-center gap-2"><Users className="size-4 text-muted" /> Kind: {childList.find((c) => c.id === e.child_id)?.first_name}</p>}
           {e.reminder != null && <p className="flex items-center gap-2"><Bell className="size-4 text-muted" /> {reminderLabel(e.reminder)} vorher</p>}
-          <p><Badge>{CATEGORIES[e.category]}</Badge> {e.show_busy && <Badge tone="info">Im Haushalt als „belegt“ sichtbar</Badge>}</p>
+          {e.link ? <p><Badge tone="warning">Automatisch aus Verträgen & Fahrzeugen</Badge></p> : <p><Badge>{CATEGORIES[e.category]}</Badge> {e.show_busy && <Badge tone="info">Im Haushalt als „belegt“ sichtbar</Badge>}</p>}
           {e.description && <p className="whitespace-pre-wrap text-muted">{e.description}</p>}
+          {e.link && <Button size="sm" asChild><Link href={e.link} onClick={onClose}>Öffnen</Link></Button>}
           {e.editable && (
             <div className="flex flex-wrap gap-2 pt-2">
               <Button size="sm" onClick={onEdit}><Pencil /> Bearbeiten</Button>

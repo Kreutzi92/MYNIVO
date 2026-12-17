@@ -879,14 +879,14 @@ isOneToOne: false
                   ]
                 },"recurring_transactions": {
                   Row: {
-                    "account_id": string,"active": boolean,"amount_cents": number,"category_id": string | null,"contract_end": string | null,"created_at": string,"end_date": string | null,"frequency": Database["public"]['Enums']["recurrence_freq"],"id": string,"interval_count": number,"is_certain": boolean,"kind": Database["public"]['Enums']["tx_kind"],"name": string,"note": string | null,"notice_period": string | null,"obligation_type": Database["public"]['Enums']["obligation_type"],"owner_id": string,"start_date": string,"updated_at": string
+                    "account_id": string,"active": boolean,"amount_cents": number,"category_id": string | null,"contract_end": string | null,"created_at": string,"end_date": string | null,"frequency": Database["public"]['Enums']["recurrence_freq"],"id": string,"interval_count": number,"is_certain": boolean,"kind": Database["public"]['Enums']["tx_kind"],"name": string,"note": string | null,"notice_months": number | null,"notice_period": string | null,"obligation_type": Database["public"]['Enums']["obligation_type"],"owner_id": string,"start_date": string,"updated_at": string,"vehicle_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"active"?: boolean,"amount_cents": number,"category_id"?: string | null,"contract_end"?: string | null,"created_at"?: string,"end_date"?: string | null,"frequency"?: Database["public"]['Enums']["recurrence_freq"],"id"?: string,"interval_count"?: number,"is_certain"?: boolean,"kind": Database["public"]['Enums']["tx_kind"],"name": string,"note"?: string | null,"notice_period"?: string | null,"obligation_type"?: Database["public"]['Enums']["obligation_type"],"owner_id": string,"start_date": string,"updated_at"?: string
+                    "account_id": string,"active"?: boolean,"amount_cents": number,"category_id"?: string | null,"contract_end"?: string | null,"created_at"?: string,"end_date"?: string | null,"frequency"?: Database["public"]['Enums']["recurrence_freq"],"id"?: string,"interval_count"?: number,"is_certain"?: boolean,"kind": Database["public"]['Enums']["tx_kind"],"name": string,"note"?: string | null,"notice_months"?: number | null,"notice_period"?: string | null,"obligation_type"?: Database["public"]['Enums']["obligation_type"],"owner_id": string,"start_date": string,"updated_at"?: string,"vehicle_id"?: string | null
                   }
                   Update: {
-                    "account_id"?: string,"active"?: boolean,"amount_cents"?: number,"category_id"?: string | null,"contract_end"?: string | null,"created_at"?: string,"end_date"?: string | null,"frequency"?: Database["public"]['Enums']["recurrence_freq"],"id"?: string,"interval_count"?: number,"is_certain"?: boolean,"kind"?: Database["public"]['Enums']["tx_kind"],"name"?: string,"note"?: string | null,"notice_period"?: string | null,"obligation_type"?: Database["public"]['Enums']["obligation_type"],"owner_id"?: string,"start_date"?: string,"updated_at"?: string
+                    "account_id"?: string,"active"?: boolean,"amount_cents"?: number,"category_id"?: string | null,"contract_end"?: string | null,"created_at"?: string,"end_date"?: string | null,"frequency"?: Database["public"]['Enums']["recurrence_freq"],"id"?: string,"interval_count"?: number,"is_certain"?: boolean,"kind"?: Database["public"]['Enums']["tx_kind"],"name"?: string,"note"?: string | null,"notice_months"?: number | null,"notice_period"?: string | null,"obligation_type"?: Database["public"]['Enums']["obligation_type"],"owner_id"?: string,"start_date"?: string,"updated_at"?: string,"vehicle_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -906,6 +906,12 @@ isOneToOne: false
       columns: ["category_id"]
 isOneToOne: false
       referencedRelation: "transaction_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recurring_transactions_vehicle_id_fkey"
+      columns: ["vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1290,6 +1296,9 @@ isOneToOne: false
                            },
 "complete_shopping":
 { Args: { "p_account"?: string,"p_category"?: string,"p_idempotency_key": string,"p_list": string,"p_store"?: string,"p_total_cents": number }; Returns: string
+                           },
+"contract_cancel_deadline":
+{ Args: { "p_end": string,"p_notice_months": number,"p_today"?: string }; Returns: string
                            },
 "create_email_invitation":
 { Args: { "p_email": string,"p_household": string,"p_role"?: Database["public"]['Enums']["member_role"] }; Returns: string

@@ -26,7 +26,9 @@ export async function saveVehicle(_: ActionResult | null, fd: FormData): Promise
   if (!p.ok) return p;
   const ctx = await getAppContext();
   const { id, insurance, tax, visibility, make, model, plate, initial_odometer_km, ...rest } = p.data;
-  const row = { ...rest, make: make || null, model: model || null, plate: plate || null, initial_odometer_km: initial_odometer_km ?? 0, insurance_yearly_cents: insurance ?? null, tax_yearly_cents: tax ?? null };
+  const row = { ...rest, make: make || null, model: model || null, plate: plate || null, initial_odometer_km: initial_odometer_km ?? 0, 
+    // Versicherung/Steuer laufen jetzt als verknüpfte Verträge; Altwerte nur ändern, wenn das Formular sie schickt
+    ...(fd.has("insurance") ? { insurance_yearly_cents: insurance ?? null } : {}), ...(fd.has("tax") ? { tax_yearly_cents: tax ?? null } : {}) };
   const { error } = id
     ? await ctx.supabase.from("vehicles").update(row).eq("id", id)
     : await ctx.supabase.from("vehicles").insert({ ...row, ...ownership(ctx, visibility) });

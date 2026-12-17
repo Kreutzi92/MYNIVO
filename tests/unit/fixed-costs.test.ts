@@ -47,3 +47,14 @@ describe("Fixkosten & Abos", () => {
     expect(s.share_of_income).toBeNull();
   });
 });
+
+describe("Fixkosten: Kündigungsstichtag", () => {
+  it("meldet Verträge nach Stichtag statt nach Vertragsende", () => {
+    const s = summarizeFixedCosts([
+      r({ id: "kfz", amount_cents: -48000, obligation_type: "insurance", frequency: "yearly", contract_end: "2026-12-31", notice_months: 1 }),
+      r({ id: "strom", amount_cents: -8500, obligation_type: "electricity", contract_end: "2027-06-30", notice_months: 6 }),
+      r({ id: "handy", amount_cents: -2999, obligation_type: "mobile", contract_end: "2027-09-30", notice_months: 3 }),
+    ], "2026-11-15");
+    expect(s.ending_soon.map((x) => [x.id, x.act_by])).toEqual([["kfz", "2026-11-30"], ["strom", "2026-12-30"]]);
+  });
+});

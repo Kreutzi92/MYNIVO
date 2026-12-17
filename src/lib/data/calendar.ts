@@ -1,12 +1,17 @@
 import { familyOf, type DataParams, type DB } from "./params";
 import { expandAll } from "@/lib/calendar/recurrence";
 import { holidays } from "@/lib/calendar/holidays";
+import { buildDeadlines, DEADLINE_CALENDAR, type DeadlineContract } from "@/lib/calendar/deadlines";
+import { zonedToUtc } from "@/lib/tz";
+import { addDays } from "@/lib/dates";
 
 export type CalEvent = {
   key: string; id: string; title: string; start: string; end: string; all_day: boolean; date: string;
   calendar_id: string; color: string; category: string; location: string | null; description: string | null;
   recurring: boolean; rrule: string | null; editable: boolean; attendee_ids: string[]; child_id: string | null;
   reminder: number | null; show_busy: boolean; owner_id: string; series_start: string; series_end: string;
+  /** Nur virtuelle Einträge (Fristen): wohin „Öffnen“ führt */
+  link?: string;
 };
 export type BusySlot = { key: string; user_id: string; start: string; end: string; all_day: boolean };
 
@@ -43,6 +48,26 @@ export async function fetchCalendar(sb: DB, p: DataParams, from: Date, to: Date,
     };
   });
 
+  // Fristen & Verträge: virtuell aus Fixkosten + Fahrzeugen (RLS liefert gemeinsame + eigene private)
+  const fromDay = new Intl.DateTimeFormat("en-CA", { timeZone: p.timezone }).format(from);
+  const toDay = new Intl.DateTimeFormat("en-CA", { timeZone: p.timezone }).format(to);
+  const [{ data: recs }, { data: cars }] = await Promise.all([
+    p.level >= 3 || !family
+      ? sb.from("recurring_transactions").select("id, name, amount_cents, frequency, interval_count, start_date, end_date, active, contract_end, notice_months, vehicle_id")
+          .eq("active", true).or("contract_end.not.is.null,vehicle_id.not.is.null")
+      : Promise.resolve({ data: [] as DeadlineContract[] }),
+    sb.from("vehicles").select("id, name, hu_due, service_due").eq("archived", false),
+  ]);
+  const deadlines = buildDeadlines((recs ?? []).map((r) => ({ ...r, amount_cents: Number(r.amount_cents) })), cars ?? [], fromDay, toDay);
+  for (const d of deadlines) {
+    list.push({
+      key: d.key, id: d.key, title: d.title, start: zonedToUtc(d.date, "00:00", p.timezone).toISOString(), end: zonedToUtc(addDays(d.date, 1), "00:00", p.timezone).toISOString(),
+      all_day: true, date: d.date, calendar_id: DEADLINE_CALENDAR.id, color: DEADLINE_CALENDAR.color, category: "other", location: null,
+      description: d.description, recurring: false, rrule: null, editable: false, attendee_ids: [], child_id: null, reminder: null,
+      show_busy: false, owner_id: p.userId, series_start: d.date, series_end: d.date, link: d.link,
+    });
+  }
+
   let busy: BusySlot[] = [];
   if (family) {
     const { data } = await sb.rpc("household_busy_slots", { p_household: family!, p_from: from.toISOString(), p_to: to.toISOString() });
@@ -61,7 +86,10 @@ export async function fetchCalendar(sb: DB, p: DataParams, from: Date, to: Date,
     : [[], []];
 
   return {
-    calendars: calendars.map((c) => ({ id: c.id, name: c.name, color: c.color, shared: !!c.household_id, writable: c.household_id ? canWriteShared : true, is_default: c.is_default })),
+    calendars: [
+      ...calendars.map((c) => ({ id: c.id, name: c.name, color: c.color, shared: !!c.household_id, writable: c.household_id ? canWriteShared : true, is_default: c.is_default, virtual: false })),
+      ...(deadlines.length ? [{ ...DEADLINE_CALENDAR, shared: !!family, writable: false, is_default: false, virtual: true }] : []),
+    ],
     events: list,
     busy,
     holidays: hol,

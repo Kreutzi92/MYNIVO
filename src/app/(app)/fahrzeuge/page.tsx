@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { VehicleDialog } from "./client";
+import { yearlyCents } from "@/lib/finance/fixed-costs";
 
 export const metadata = { title: "Fahrzeuge" };
 
@@ -16,7 +17,7 @@ export default async function VehiclesPage() {
   const ctx = await getAppContext();
   const today = todayIn(ctx.settings.timezone);
   const { data } = await scopeFilter(
-    ctx.supabase.from("vehicles").select("*, fuel_entries(filled_on, odometer_km, liters, kwh, total_cents, full_tank), maintenance_entries(done_on, odometer_km, cost_cents)"), ctx,
+    ctx.supabase.from("vehicles").select("*, fuel_entries(filled_on, odometer_km, liters, kwh, total_cents, full_tank), maintenance_entries(done_on, odometer_km, cost_cents), recurring_transactions(amount_cents, frequency, interval_count)"), ctx,
   ).order("archived").order("name");
   const vehicles = data ?? [];
   const canWrite = ctx.scope === "me" || ctx.level >= 3;
@@ -29,12 +30,13 @@ export default async function VehiclesPage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {vehicles.map((v) => {
             const fuel = (v.fuel_entries ?? []).map((f) => ({ ...f, liters: f.liters === null ? null : Number(f.liters), kwh: f.kwh === null ? null : Number(f.kwh), total_cents: Number(f.total_cents) }));
+            const contracts = (v.recurring_transactions ?? []).map((r) => ({ ...r, amount_cents: Number(r.amount_cents) }));
             const unit = v.fuel_type === "electric" ? "kwh" : "l";
             const avg = averageConsumption(fuel, unit);
             const odo = currentOdometer(v.initial_odometer_km, [...fuel.map((f) => f.odometer_km), ...(v.maintenance_entries ?? []).map((m) => m.odometer_km)]);
             const from = addDays(today, -364);
             const spent = fuel.filter((f) => f.filled_on >= from).reduce((s, f) => s + f.total_cents, 0) + (v.maintenance_entries ?? []).filter((m) => m.done_on >= from).reduce((s, m) => s + Number(m.cost_cents), 0)
-              + Number(v.insurance_yearly_cents ?? 0) + Number(v.tax_yearly_cents ?? 0);
+              + (contracts.length ? contracts.reduce((s, r) => s - yearlyCents(r), 0) : Number(v.insurance_yearly_cents ?? 0) + Number(v.tax_yearly_cents ?? 0));
             const hu = dueStatus(v.hu_due, today);
             const service = dueStatus(v.service_due, today);
             const warn = hu === "overdue" || hu === "soon" || service === "overdue" || service === "soon" || (v.service_due_km && odo >= v.service_due_km - 1000);

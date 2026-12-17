@@ -1,5 +1,6 @@
 import { CalendarClock, AlertTriangle, Repeat } from "lucide-react";
-import { getAppContext } from "@/lib/server/context";
+import { getAppContext, scopeFilter } from "@/lib/server/context";
+import { contractDates } from "@/lib/finance/contracts";
 import { loadFinanceMerged } from "@/lib/server/finance";
 import { formatCents } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
@@ -70,7 +71,12 @@ function SummaryHero({ sum, title, family }: { sum: FixedCostSummary; title: str
 
 export default async function FixedCostsPage() {
   const ctx = await getAppContext();
-  const f = await loadFinanceMerged(ctx);
+  const [f, { data: vehicleRows }] = await Promise.all([
+    loadFinanceMerged(ctx),
+    scopeFilter(ctx.supabase.from("vehicles").select("id, name").eq("archived", false), ctx).order("name"),
+  ]);
+  const vehicles = vehicleRows ?? [];
+  const vehicleName = new Map(vehicles.map((v) => [v.id, v.name]));
   const family = ctx.scope === "family";
   const privIds = new Set(f.privateAccountIds);
   const accounts = f.accounts.map((a) => ({ id: a.account_id!, name: `${privIds.has(a.account_id!) ? "🔒 " : ""}${a.name!}` }));
@@ -81,7 +87,7 @@ export default async function FixedCostsPage() {
   const privRows = rows.filter(isPriv);
   const sharedSum = summarizeFixedCosts(sharedRows, f.today);
   const privSum = privRows.length ? summarizeFixedCosts(privRows, f.today) : null;
-  const formProps = { accounts, categories: f.categories, today: f.today };
+  const formProps = { accounts, categories: f.categories, today: f.today, vehicles };
   const open = [...f.overdue.map((o) => ({ ...o, overdue: true })), ...f.obligations.map((o) => ({ ...o, overdue: false }))]
     .sort((a, b) => (a.due_date < b.due_date ? -1 : 1));
   const ending = [...sharedSum.ending_soon, ...(privSum?.ending_soon ?? [])];
@@ -108,14 +114,17 @@ export default async function FixedCostsPage() {
 
           {ending.length > 0 && (
             <Card className="border-warning/40">
-              <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden /> Verträge laufen bald aus</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden /> Bald kündigen oder wechseln?</CardTitle></CardHeader>
               <CardContent className="space-y-2 pt-0 text-[14px]">
                 {ending.map((r) => {
                   const full = recByid.get(r.id);
                   return (
                     <p key={r.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium">{r.name}</span>
-                      <span className="text-[13px] text-muted">endet {formatDate(r.contract_end!)}{full?.notice_period && ` · Kündigungsfrist ${full.notice_period}`}</span>
+                      <span className="font-medium">{r.name}{r.vehicle_id && vehicleName.get(r.vehicle_id) && <span className="font-normal text-muted"> · 🚗 {vehicleName.get(r.vehicle_id)}</span>}</span>
+                      <span className="text-[13px] text-muted">
+                        {r.act_by !== r.contract_next_end ? <>kündigen bis <strong className="text-fg">{formatDate(r.act_by!)}</strong> · endet {formatDate(r.contract_next_end!)}</> : <>endet {formatDate(r.contract_next_end!)}</>}
+                        {full?.notice_period && ` · Frist ${full.notice_period}`}
+                      </span>
                     </p>
                   );
                 })}
@@ -188,7 +197,8 @@ export default async function FixedCostsPage() {
                   </p>
                   <p className="truncate text-[12px] text-muted">
                     {OBLIGATION_LABEL[r.obligation_type]} · {r.interval_count > 1 ? `alle ${r.interval_count} × ` : ""}{FREQ_LABEL[r.frequency]} · {accName.get(r.account_id)}
-                    {r.contract_end && <> · bis {formatDate(r.contract_end)}</>}{r.notice_period && <> · Kündigung {r.notice_period}</>}
+                    {r.vehicle_id && vehicleName.get(r.vehicle_id) && <> · 🚗 {vehicleName.get(r.vehicle_id)}</>}
+                    {(() => { const d = contractDates(r.contract_end, r.notice_months ?? null, f.today); return d ? <> · kündbar bis {formatDate(d.deadline)}</> : r.contract_end ? <> · bis {formatDate(r.contract_end)}</> : null; })()}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
