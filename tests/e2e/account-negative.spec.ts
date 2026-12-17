@@ -45,6 +45,7 @@ test("Dispo: Rahmen erfassen, Nutzung und Spielraum anzeigen", async ({ browser 
     await expect(hero.getByText("Mit Dispo noch nutzbar:")).toBeVisible();
     await expect(hero.getByText("1.150,00 €")).toBeVisible();
     await expect(hero.getByText(/Nur noch durch den Dispo gedeckt/)).toBeVisible();
+    await expect(hero.getByText(/Mit Dispo ≈ .* pro Tag/)).toBeVisible();
     await expect(page.getByText("Dispo 850,00 € von 2.000,00 €")).toBeVisible();
   } finally {
     await cleanup(dora);

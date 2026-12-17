@@ -81,6 +81,9 @@ export function FinanceOverview() {
   const maxFlow = Math.max(m.income_cents, m.expense_cents, 1);
   // Ältere zwischengespeicherte Stände kennen den Dispo noch nicht
   const od = f.overdraft as typeof f.overdraft | undefined;
+  // Im Minus sagt „0 € pro Tag“ wenig – dann zeigen, was mit Dispo pro Tag bis Monatsende bleibt
+  const dailyWithDispo = od && f.free.free_cents < 0 && od.limit_cents > 0
+    ? Math.floor(Math.max(0, od.with_overdraft_cents) / Math.max(1, f.days_left)) : null;
 
   if (f.accounts.length === 0) {
     return (
@@ -99,7 +102,11 @@ export function FinanceOverview() {
               <div>
                 <p className="text-[13px] text-muted">Frei verfügbar bis {formatDate(f.month.end)}</p>
                 <p className={cn("mt-1.5 text-[44px] font-semibold leading-none tracking-tight num lg:text-[52px]", f.free.free_cents < 0 && "text-danger")}>{formatCents(f.free.free_cents)}</p>
-                <p className="mt-2 text-[13px] text-muted num">≈ {formatCents(f.daily_free_cents)} pro Tag · noch {f.days_left} Tage</p>
+                <p className="mt-2 text-[13px] text-muted num">
+                  {dailyWithDispo !== null
+                    ? <>Mit Dispo ≈ {formatCents(dailyWithDispo)} pro Tag · noch {f.days_left} Tage</>
+                    : <>≈ {formatCents(f.daily_free_cents)} pro Tag · noch {f.days_left} Tage</>}
+                </p>
                 {od && od.limit_cents > 0 && (
                   <p className="mt-1 text-[13px] num">
                     <span className="text-muted">Mit Dispo noch nutzbar: </span>
