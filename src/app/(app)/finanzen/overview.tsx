@@ -6,6 +6,7 @@ import {
   HandCoins, Info, Landmark, LineChart, PiggyBank, Plus, Scale, Target, Wallet, type LucideIcon,
 } from "lucide-react";
 import { expectedTotals } from "@/lib/data/finance";
+import { overdraftLevel } from "@/lib/finance/engine";
 import { useFinance } from "@/lib/data/hooks";
 import { useDataParams } from "@/components/providers/app-data";
 import { formatCents } from "@/lib/money";
@@ -47,6 +48,22 @@ function Section({ title, href, linkText = "Alle", children, className }: {
   );
 }
 
+const DISPO_TONE = { none: "bg-success", ok: "bg-success", used: "bg-warning", high: "bg-[color-mix(in_oklab,var(--warning)_50%,var(--danger))]", over: "bg-danger" } as const;
+
+/** Dispo-Nutzung eines Kontos: Balken + „850 € von 2.000 €“. */
+function DispoBar({ balance, limit }: { balance: number; limit: number }) {
+  const used = Math.max(0, -balance);
+  const level = overdraftLevel(balance, limit);
+  return (
+    <div className="relative mt-2">
+      <div className="h-1.5 overflow-hidden rounded-full bg-field" role="meter" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used} aria-label="Dispo genutzt">
+        <div className={cn("h-full rounded-full", DISPO_TONE[level])} style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
+      </div>
+      <p className="mt-1 text-[11px] text-muted num">{used ? `Dispo ${formatCents(used)} von ${formatCents(limit)}` : `Dispo ${formatCents(limit)} frei`}</p>
+    </div>
+  );
+}
+
 const Muted = ({ children }: { children: React.ReactNode }) => (
   <p className="rounded-2xl bg-field/70 px-3.5 py-3 text-[13px] text-muted">{children}</p>
 );
@@ -62,6 +79,8 @@ export function FinanceOverview() {
   const family = p.scope === "family";
   const m = f.month_stats;
   const maxFlow = Math.max(m.income_cents, m.expense_cents, 1);
+  // Ältere zwischengespeicherte Stände kennen den Dispo noch nicht
+  const od = f.overdraft as typeof f.overdraft | undefined;
 
   if (f.accounts.length === 0) {
     return (
@@ -81,6 +100,18 @@ export function FinanceOverview() {
                 <p className="text-[13px] text-muted">Frei verfügbar bis {formatDate(f.month.end)}</p>
                 <p className={cn("mt-1.5 text-[44px] font-semibold leading-none tracking-tight num lg:text-[52px]", f.free.free_cents < 0 && "text-danger")}>{formatCents(f.free.free_cents)}</p>
                 <p className="mt-2 text-[13px] text-muted num">≈ {formatCents(f.daily_free_cents)} pro Tag · noch {f.days_left} Tage</p>
+                {od && od.limit_cents > 0 && (
+                  <p className="mt-1 text-[13px] num">
+                    <span className="text-muted">Mit Dispo noch nutzbar: </span>
+                    <span className={cn("font-semibold", od.exceeded ? "text-danger" : od.covered_by_overdraft ? "text-warning" : "")}>{formatCents(od.with_overdraft_cents)}</span>
+                  </p>
+                )}
+                {od?.covered_by_overdraft && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-[12px] text-warning"><AlertTriangle className="size-3.5" aria-hidden /> Nur noch durch den Dispo gedeckt – das kostet Zinsen</p>
+                )}
+                {od?.exceeded && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-3 py-1 text-[12px] text-danger"><AlertTriangle className="size-3.5" aria-hidden /> Auch der Dispo reicht bis Monatsende nicht</p>
+                )}
               </div>
               <div className="mt-6 grid grid-cols-3 gap-3 lg:mt-0 lg:w-[340px]">
                 {([
@@ -131,6 +162,7 @@ export function FinanceOverview() {
                     <p className="relative mt-4 truncate text-[13px] font-medium">{a.name}</p>
                     <p className="relative text-[11.5px] text-muted">{ACCOUNT_TYPE[a.type ?? "custom"]}{!a.is_liquid && " · Rücklage"}</p>
                     <p className={cn("relative mt-2 text-[18px] font-semibold num", (a.balance_cents ?? 0) < 0 && "text-danger")}>{formatCents(a.balance_cents ?? 0)}</p>
+                    {(a.credit_limit_cents ?? 0) > 0 && <DispoBar balance={a.balance_cents ?? 0} limit={a.credit_limit_cents ?? 0} />}
                   </Link>
                 );
               })}

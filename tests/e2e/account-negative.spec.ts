@@ -24,3 +24,29 @@ test("Konto mit negativem Anfangssaldo anlegen und bearbeiten", async ({ browser
   await dlg.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("-89,90 €").first()).toBeVisible();
 });
+
+// Szenario: Konto im Minus mit Dispo – frei verfügbar bleibt ehrlich, der Dispo wird als Spielraum gezeigt
+test("Dispo: Rahmen erfassen, Nutzung und Spielraum anzeigen", async ({ browser }) => {
+  const dora = await makeUser("Dora");
+  try {
+    const { page } = await newSession(browser, dora, "me");
+    await page.goto("/finanzen/konten?neu=konto");
+    const dlg = page.getByRole("dialog");
+    await dlg.getByLabel("Name").fill("Giro mit Dispo");
+    await dlg.getByLabel("Anfangssaldo").fill("850");
+    await dlg.getByRole("button", { name: /auf negativ umschalten/ }).click();
+    await dlg.getByLabel("Dispo / Kreditrahmen").fill("2.000");
+    await dlg.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("noch 1.150,00 € nutzbar")).toBeVisible();
+
+    await page.goto("/finanzen");
+    const hero = page.getByRole("region", { name: "Frei verfügbar" });
+    await expect(hero.getByText("-850,00 €").first()).toBeVisible();
+    await expect(hero.getByText("Mit Dispo noch nutzbar:")).toBeVisible();
+    await expect(hero.getByText("1.150,00 €")).toBeVisible();
+    await expect(hero.getByText(/Nur noch durch den Dispo gedeckt/)).toBeVisible();
+    await expect(page.getByText("Dispo 850,00 € von 2.000,00 €")).toBeVisible();
+  } finally {
+    await cleanup(dora);
+  }
+});

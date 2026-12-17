@@ -11,6 +11,7 @@ import { SignedMoneyInput } from "@/components/forms/signed-money-input";
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from "@/components/ui/dropdown";
 import { archiveAccount, deleteAccount, saveAccount } from "../actions";
 import type { Database } from "@/lib/supabase/database.types";
+import { centsToInput } from "@/lib/money";
 
 type Account = Database["public"]["Tables"]["accounts"]["Row"];
 const COLORS = ["#6366F1", "#10B981", "#F59E0B", "#EF4444", "#3B82F6", "#EC4899", "#14B8A6", "#70757D"];
@@ -37,6 +38,11 @@ function AccountFields({ a, scope, today, s }: { a?: Account; scope: "me" | "fam
         </Field>
         <Field label="Stichtag" htmlFor="acc-date"><Input id="acc-date" type="date" name="opening_date" defaultValue={a?.opening_date ?? today} required /></Field>
       </div>
+      <Field label="Dispo / Kreditrahmen" htmlFor="acc-limit" error={fieldError(s, "credit_limit")}
+        hint="Wie weit das Konto ins Minus darf – z. B. 2.000. Leer lassen, wenn es keinen gibt. Nur bei Giro, Kreditkarte, Sonstiges.">
+        <Input id="acc-limit" name="credit_limit" inputMode="decimal" className="num" placeholder="0,00"
+          defaultValue={a?.credit_limit_cents ? centsToInput(a.credit_limit_cents) : ""} />
+      </Field>
       <label className="flex items-center gap-3 text-[14px]">
         <input type="checkbox" name="is_liquid" defaultChecked={a?.is_liquid ?? true} className="size-4 accent-[var(--primary)]" />
         Zählt zum frei verfügbaren Geld

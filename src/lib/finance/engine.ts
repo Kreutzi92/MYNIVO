@@ -396,3 +396,36 @@ export function settlements(balances: Map<string, Cents>): { from: string; to: s
   }
   return out;
 }
+
+export interface OverdraftAccount { balance_cents: number; credit_limit_cents: number; is_liquid: boolean }
+export type OverdraftLevel = "none" | "ok" | "used" | "high" | "over";
+
+/**
+ * Dispo-Rahmen: wird NICHT als frei verfügbares Geld gezählt (es ist ein teurer Kredit),
+ * sondern als zusätzlicher Spielraum ausgewiesen.
+ * - limit: Summe der Kreditrahmen liquider Konten
+ * - used: wie viel davon aktuell genutzt ist (Minus-Salden, höchstens bis zur Grenze gezählt)
+ * - withOverdraft: frei verfügbar + Rahmen = was bis zur Grenze noch ausgegeben werden kann
+ * - coveredByOverdraft: frei verfügbar ist negativ, wird aber vom Dispo noch gedeckt
+ */
+export function overdraft(accounts: OverdraftAccount[], freeCents: number) {
+  const liquid = accounts.filter((a) => a.is_liquid);
+  const limit = liquid.reduce((s, a) => s + Math.max(0, a.credit_limit_cents), 0);
+  const used = liquid.reduce((s, a) => s + Math.max(0, -a.balance_cents), 0);
+  return {
+    limit_cents: limit,
+    used_cents: used,
+    with_overdraft_cents: freeCents + limit,
+    covered_by_overdraft: limit > 0 && freeCents < 0 && freeCents + limit >= 0,
+    exceeded: freeCents + limit < 0 && limit > 0,
+  };
+}
+
+/** Ampel für ein einzelnes Konto: grün ohne Minus, gelb ab Nutzung, orange ab 75 %, rot über der Grenze. */
+export function overdraftLevel(balanceCents: number, limitCents: number): OverdraftLevel {
+  if (limitCents <= 0) return balanceCents < 0 ? "over" : "none";
+  if (balanceCents >= 0) return "ok";
+  const used = -balanceCents;
+  if (used > limitCents) return "over";
+  return used / limitCents >= 0.75 ? "high" : "used";
+}

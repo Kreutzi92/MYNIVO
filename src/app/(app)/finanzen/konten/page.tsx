@@ -40,7 +40,12 @@ export default async function AccountsPage() {
                   </div>
                   <AccountActions account={a} today={today} scope={ctx.scope} />
                 </div>
-                <p className="mt-5 text-[26px] font-semibold tracking-tight num">{formatCents(r.balance_cents ?? 0)}</p>
+                <p className={`mt-5 text-[26px] font-semibold tracking-tight num ${(r.balance_cents ?? 0) < 0 ? "text-danger" : ""}`}>{formatCents(r.balance_cents ?? 0)}</p>
+                {(r.credit_limit_cents ?? 0) > 0 && (
+                  <p className="mt-1 text-[12.5px] text-muted num">
+                    Dispo {formatCents(r.credit_limit_cents ?? 0)} · noch {formatCents(Math.max(0, (r.balance_cents ?? 0) + (r.credit_limit_cents ?? 0)))} nutzbar
+                  </p>
+                )}
                 {(r.pending_cents ?? 0) !== 0 && <Badge tone="warning" className="mt-2">{formatCents(r.pending_cents ?? 0, "EUR", { sign: true })} vorgemerkt</Badge>}
               </Card>
             );

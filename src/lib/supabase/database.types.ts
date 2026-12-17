@@ -1258,7 +1258,7 @@ isOneToOne: false
           Views: {
             "account_balances": {
                   Row: {
-                    "account_id": string,"archived": boolean,"balance_cents": number | null,"household_id": string | null,"is_liquid": boolean,"name": string,"owner_id": string,"pending_cents": number | null,"type": Database["public"]['Enums']["account_type"],"visibility": Database["public"]['Enums']["visibility"]
+                    "account_id": string,"archived": boolean,"balance_cents": number | null,"credit_limit_cents": number | null,"household_id": string | null,"is_liquid": boolean,"name": string,"owner_id": string,"pending_cents": number | null,"type": Database["public"]['Enums']["account_type"],"visibility": Database["public"]['Enums']["visibility"]
                   }
                   ComputedFields: never
                   Relationships: [

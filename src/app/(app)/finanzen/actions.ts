@@ -24,6 +24,8 @@ const accountSchema = z.object({
   name: zText(80, "Name"),
   type: z.enum(ACCOUNT_TYPES),
   opening_balance: zMoney,
+  // Dispo bzw. Kreditrahmen – Betrag, bis zu dem das Konto ins Minus gehen darf (0 = keiner)
+  credit_limit: zMoneyOptional.refine((v) => v === null || v >= 0, "Der Dispo ist ein positiver Betrag, z. B. 2.000"),
   opening_date: zDate,
   is_liquid: zBool,
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#6366F1"),
@@ -38,6 +40,7 @@ export async function saveAccount(_: ActionResult | null, fd: FormData): Promise
   const row = {
     name: p.data.name, type: p.data.type, opening_balance_cents: p.data.opening_balance, opening_date: p.data.opening_date,
     is_liquid: p.data.is_liquid, color: p.data.color,
+    credit_limit_cents: ["checking", "credit_card", "custom"].includes(p.data.type) && p.data.credit_limit ? p.data.credit_limit : null,
   };
   const { error } = p.data.id
     ? await ctx.supabase.from("accounts").update(row).eq("id", p.data.id)

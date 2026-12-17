@@ -1,6 +1,6 @@
 import { addDays, financeMonth, periodRange, todayIn, type ISODate } from "@/lib/dates";
 import {
-  budgetLevel, dailyBudget, forecast, freeMoney, incomeExpense, openObligations, projectDebt, spentInCategory,
+  budgetLevel, dailyBudget, forecast, freeMoney, incomeExpense, openObligations, overdraft, projectDebt, spentInCategory,
   type ExpectedIncomeLite, type Recurring, type TxLite,
 } from "@/lib/finance/engine";
 import { familyOf, type DataParams, type DB } from "./params";
@@ -66,6 +66,9 @@ export async function fetchFinance(sb: DB, p: DataParams, opts: { horizonDays?: 
     reservedCents: reserved,
     budgetReservations: budgets.filter((b) => b.reserve_in_free_money).map((b) => ({ budget_cents: b.amount_cents, spent_cents: b.spent_cents })),
   });
+  const dispo = overdraft((accounts ?? []).map((a) => ({
+    balance_cents: a.balance_cents ?? 0, credit_limit_cents: a.credit_limit_cents ?? 0, is_liquid: !!a.is_liquid,
+  })), free.free_cents);
   const monthStats = incomeExpense(txs, month.start, month.end);
   const prevMonth = financeMonth(addDays(month.start, -1), p.monthStartDay);
   const prevStats = incomeExpense(txs, prevMonth.start, prevMonth.end);
@@ -94,6 +97,7 @@ export async function fetchFinance(sb: DB, p: DataParams, opts: { horizonDays?: 
     obligations,
     overdue,
     free,
+    overdraft: dispo,
     liquid_cents: liquid,
     total_cents: total,
     month_stats: monthStats,

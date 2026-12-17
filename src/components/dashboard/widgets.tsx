@@ -80,6 +80,11 @@ function renderInner(type: string, { data }: Ctx): React.ReactNode {
             <>
               <Big className={f.free.free_cents < 0 ? "text-danger" : undefined}>{formatCents(f.free.free_cents)}</Big>
               <p className="mt-2 text-[13px] text-muted">bis {formatDate(f.month.end)} · {formatCents(f.daily_free_cents)} pro Tag</p>
+              {(f.overdraft?.limit_cents ?? 0) > 0 && (
+                <p className={cn("mt-1 text-[12.5px] num", f.overdraft.exceeded ? "text-danger" : f.overdraft.covered_by_overdraft ? "text-warning" : "text-muted")}>
+                  Mit Dispo noch nutzbar: <span className="font-semibold">{formatCents(f.overdraft.with_overdraft_cents)}</span>
+                </p>
+              )}
               <dl className="mt-4 grid grid-cols-3 gap-2 text-[12px]">
                 <div><dt className="text-muted">Guthaben</dt><dd className="font-medium num">{formatCents(f.liquid_cents)}</dd></div>
                 <div><dt className="text-muted">Offen</dt><dd className="font-medium num">{formatCents(-f.free.open_expenses_cents)}</dd></div>
