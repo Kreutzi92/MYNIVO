@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, ChevronRight, FileLock2, LogOut, Search } from "lucide-react";
+import { Bell, UserPlus, ChevronRight, FileLock2, LogOut, Search } from "lucide-react";
 import { getAppContext } from "@/lib/server/context";
 import { visibleNav } from "@/lib/nav";
 import { Card } from "@/components/ui/card";
@@ -12,6 +12,7 @@ export default async function MorePage() {
   const ctx = await getAppContext();
   const nav = visibleNav(ctx.settings.enabled_modules, ctx.settings.nav_order).filter((n) => n.key !== "dashboard");
   const extra = [
+    { href: "/einstellungen/haushalt#einladungen", label: "Familie / Partner einladen", icon: UserPlus },
     { href: "/suche", label: "Suche", icon: Search },
     { href: "/benachrichtigungen", label: "Benachrichtigungen", icon: Bell },
   ];

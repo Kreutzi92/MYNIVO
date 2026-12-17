@@ -15,9 +15,9 @@ import { changeEmail, setAvatar, updateProfile } from "./actions";
 type Profile = { first_name: string; last_name: string; display_name: string | null; birthday: string | null; color: string; avatar_path: string | null };
 export const MEMBER_COLORS = ["#6366F1", "#10B981", "#F59E0B", "#EF4444", "#3B82F6", "#EC4899", "#14B8A6", "#8B5CF6", "#F97316", "#64748B"];
 
-export function SettingsCard({ title, description, children, className }: { title: string; description?: string; children: React.ReactNode; className?: string }) {
+export function SettingsCard({ title, description, children, className, id }: { title: string; description?: string; children: React.ReactNode; className?: string; id?: string }) {
   return (
-    <Card className={cn("mb-4", className)}>
+    <Card id={id} className={cn("mb-4 scroll-mt-24", className)}>
       <CardHeader><CardTitle>{title}</CardTitle>{description && <CardDescription>{description}</CardDescription>}</CardHeader>
       <div className="px-5 pb-5">{children}</div>
     </Card>

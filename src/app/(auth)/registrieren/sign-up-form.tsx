@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton, fieldError } from "@/components/forms/form-ki
 import { Field, Input } from "@/components/ui/input";
 import { signUp } from "../actions";
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next?: string }) {
   const [done, setDone] = useState<string | null>(null);
   if (done) {
     return (
@@ -20,6 +20,7 @@ export function SignUpForm() {
     <ActionForm action={signUp} className="mt-6 space-y-4" successToast={false} onSuccess={(s) => s.ok && setDone(s.message ?? "")}>
       {(s) => (
         <>
+          {next && <input type="hidden" name="next" value={next} />}
           <Field label="Vorname" htmlFor="first_name" error={fieldError(s, "first_name")}>
             <Input id="first_name" name="first_name" autoComplete="given-name" required />
           </Field>

@@ -240,7 +240,7 @@ export function Wizard({ initialStep, profile, modules, householdId: initialHous
       </AnimatePresence>
       {step > 1 && step < 8 && (
         <div className="mt-6 flex justify-between">
-          <Button variant="ghost" onClick={() => (step === 5 && mode === "single" ? setStep(3) : back())}><ArrowLeft /> Zurück</Button>
+          <Button variant="ghost" onClick={() => (step === 5 && mode === "single" ? setStep(3) : step === 5 && !mode && initialHousehold ? setStep(2) : back())}><ArrowLeft /> Zurück</Button>
           {(step === 4 || step === 5 || step === 6) && <Button variant="ghost" onClick={() => setStep(step === 4 ? 5 : step + 1)}>Überspringen</Button>}
         </div>
       )}

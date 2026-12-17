@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/anmelden"
         )}
         <SignInForm next={next} google={process.env.NEXT_PUBLIC_AUTH_GOOGLE === "true"} apple={process.env.NEXT_PUBLIC_AUTH_APPLE === "true"} />
         <p className="mt-6 text-center text-[14px] text-muted">
-          Neu bei MYNIVO? <Link href="/registrieren" className="font-medium text-primary hover:underline">Konto erstellen</Link>
+          Neu bei MYNIVO? <Link href={next ? `/registrieren?weiter=${encodeURIComponent(next)}` : "/registrieren"} className="font-medium text-primary hover:underline">Konto erstellen</Link>
         </p>
       </CardContent>
     </Card>

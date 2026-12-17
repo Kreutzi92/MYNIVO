@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Crown, Link2, LogOut, Plus, Trash2, UserMinus, Check } from "lucide-react";
+import { Copy, Crown, Link2, Share2, LogOut, Plus, Trash2, UserMinus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -189,8 +189,16 @@ function Invites({ householdId, invites }: { householdId: string; invites: Props
     try { await navigator.clipboard.writeText(text); toast.success(`${what} kopiert.`); } catch { toast.error("Kopieren nicht möglich."); }
   };
 
+  // Teilen-Menü des Handys (WhatsApp, iMessage …); ohne Unterstützung wird der Text kopiert
+  const share = async (c: { code: string; link: string }) => {
+    const text = `Komm in unseren Haushalt bei MYNIVO: ${c.link}\n(oder Code ${c.code} bei der Einrichtung eingeben)`;
+    if (navigator.share) {
+      try { await navigator.share({ title: "Einladung zu MYNIVO", text }); } catch { /* abgebrochen */ }
+    } else copy(text, "Einladung");
+  };
+
   return (
-    <SettingsCard title="Einladungen" description="Codes und Links sind zeitlich begrenzt. Der Link ist nur jetzt sichtbar – wir speichern ihn nicht im Klartext.">
+    <SettingsCard id="einladungen" title="Einladungen" description="Codes und Links sind zeitlich begrenzt. Der Link ist nur jetzt sichtbar – wir speichern ihn nicht im Klartext.">
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Rolle" htmlFor="inv-role">
           <Select id="inv-role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
@@ -218,7 +226,10 @@ function Invites({ householdId, invites }: { householdId: string; invites: Props
             <span className="num text-2xl font-semibold tracking-[0.3em]" data-testid="invite-code">{created.code}</span>
             <Button size="icon" variant="ghost" aria-label="Code kopieren" onClick={() => copy(created.code, "Code")}><Copy /></Button>
           </div>
-          <Button size="sm" variant="secondary" className="mt-2" onClick={() => copy(created.link, "Link")}><Link2 /> Einladungslink kopieren</Button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => share(created)}><Share2 /> Einladung senden</Button>
+            <Button size="sm" variant="secondary" onClick={() => copy(created.link, "Link")}><Link2 /> Link kopieren</Button>
+          </div>
         </div>
       )}
 

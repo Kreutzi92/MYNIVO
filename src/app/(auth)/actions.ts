@@ -14,6 +14,12 @@ async function origin() {
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 }
 
+/** Nach der Registrierung nur zu einer Einladung weiterleiten, sonst ins Onboarding. */
+function afterSignUp(next: unknown) {
+  const n = safeRedirect(next);
+  return /^\/einladung\/[A-Za-z0-9_-]+$/.test(n) ? n : "/onboarding";
+}
+
 function safeNext(next: unknown) {
   return safeRedirect(next);
 }
@@ -46,6 +52,7 @@ const signUpSchema = z.object({
   email: z.string().trim().toLowerCase().email("Bitte gib eine gültige E-Mail-Adresse ein."),
   password: zPassword,
   consent: z.literal("on", { message: "Bitte stimme der Datenschutzerklärung zu." }),
+  next: z.string().optional(),
 });
 
 export async function signUp(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -57,7 +64,8 @@ export async function signUp(_: ActionResult | null, fd: FormData): Promise<Acti
     password: p.data.password,
     options: {
       data: { first_name: p.data.first_name, privacy_consent_at: new Date().toISOString() },
-      emailRedirectTo: `${await origin()}/auth/callback?next=/onboarding`,
+      // Über einen Einladungslink gekommen? Nach der Bestätigung direkt dorthin zurück.
+      emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(afterSignUp(p.data.next))}`,
     },
   });
   if (error) {
