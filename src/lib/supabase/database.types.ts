@@ -533,14 +533,14 @@ isOneToOne: false
                   ]
                 },"household_invitations": {
                   Row: {
-                    "code": string,"created_at": string,"created_by": string,"expires_at": string,"household_id": string,"id": string,"max_uses": number,"revoked_at": string | null,"role": Database["public"]['Enums']["member_role"],"token_hash": string,"use_count": number
+                    "code": string,"created_at": string,"created_by": string,"email": string | null,"expires_at": string,"household_id": string,"id": string,"max_uses": number,"revoked_at": string | null,"role": Database["public"]['Enums']["member_role"],"token_hash": string,"use_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"created_by": string,"expires_at": string,"household_id": string,"id"?: string,"max_uses"?: number,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"token_hash": string,"use_count"?: number
+                    "code": string,"created_at"?: string,"created_by": string,"email"?: string | null,"expires_at": string,"household_id": string,"id"?: string,"max_uses"?: number,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"token_hash": string,"use_count"?: number
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string,"expires_at"?: string,"household_id"?: string,"id"?: string,"max_uses"?: number,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"token_hash"?: string,"use_count"?: number
+                    "code"?: string,"created_at"?: string,"created_by"?: string,"email"?: string | null,"expires_at"?: string,"household_id"?: string,"id"?: string,"max_uses"?: number,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"token_hash"?: string,"use_count"?: number
                   }
                   Relationships: [
                     {
@@ -1285,8 +1285,14 @@ isOneToOne: false
 "check_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
+"claim_my_email_invitations":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "complete_shopping":
 { Args: { "p_account"?: string,"p_category"?: string,"p_idempotency_key": string,"p_list": string,"p_store"?: string,"p_total_cents": number }; Returns: string
+                           },
+"create_email_invitation":
+{ Args: { "p_email": string,"p_household": string,"p_role"?: Database["public"]['Enums']["member_role"] }; Returns: string
                            },
 "create_household":
 { Args: { "p_finance_model"?: Database["public"]['Enums']["finance_model"],"p_name": string,"p_type"?: Database["public"]['Enums']["household_type"] }; Returns: string

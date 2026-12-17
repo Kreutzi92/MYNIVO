@@ -10,7 +10,7 @@ export default async function HouseholdSettingsPage() {
     ? await Promise.all([
       ctx.supabase.rpc("household_directory", { p_household: h.household_id }).then((r) => r.data ?? []),
       ctx.level >= 4
-        ? ctx.supabase.from("household_invitations").select("id, code, role, expires_at, max_uses, use_count, revoked_at").eq("household_id", h.household_id).is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false })
+        ? ctx.supabase.from("household_invitations").select("id, code, role, expires_at, max_uses, use_count, revoked_at, email").eq("household_id", h.household_id).is("revoked_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false })
         : Promise.resolve({ data: [] }),
     ])
     : [[], { data: [] }];

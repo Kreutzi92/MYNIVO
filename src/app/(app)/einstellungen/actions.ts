@@ -170,6 +170,19 @@ export async function createInvite(householdId: string, role: string, ttlHours: 
   return { ok: true, data: { code: row.code, token: row.token, expires_at: row.expires_at } };
 }
 
+/** Einladung an eine E-Mail-Adresse – gilt unbegrenzt, bis sie widerrufen oder eingelöst ist. */
+export async function createEmailInvite(householdId: string, email: string, role: string): Promise<ActionResult> {
+  const p = z.object({ h: zUuid, email: z.string().trim().toLowerCase().email("Bitte gib eine gültige E-Mail-Adresse ein."), role: z.enum(ROLES) })
+    .safeParse({ h: householdId, email, role });
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Ungültige Eingabe" };
+  const ctx = await getAppContext();
+  if (p.data.email === ctx.user.email?.toLowerCase()) return { ok: false, error: "Das ist deine eigene Adresse." };
+  const { error } = await ctx.supabase.rpc("create_email_invitation", { p_household: p.data.h, p_email: p.data.email, p_role: p.data.role });
+  if (error) return dbError(error);
+  revalidatePath("/einstellungen/haushalt");
+  return ok(`Einladung für ${p.data.email} angelegt.`);
+}
+
 export async function revokeInvite(id: string): Promise<ActionResult> {
   const ctx = await getAppContext();
   const { error } = await ctx.supabase.rpc("revoke_invitation", { p_invitation: zUuid.parse(id) });

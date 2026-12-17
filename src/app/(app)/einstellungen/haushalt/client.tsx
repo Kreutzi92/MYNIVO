@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Crown, Link2, Share2, LogOut, Plus, Trash2, UserMinus, Check } from "lucide-react";
+import { Copy, Crown, Link2, Mail, Share2, LogOut, Plus, Trash2, UserMinus, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ import { setActiveHousehold } from "@/app/(app)/shell-actions";
 import { formatDateTime } from "@/lib/tz";
 import { SettingsCard } from "../client";
 import {
-  changeRole, createHousehold, createInvite, deleteHousehold, joinHousehold, leaveHousehold,
+  changeRole, createEmailInvite, createHousehold, createInvite, deleteHousehold, joinHousehold, leaveHousehold,
   removeMember, renameHousehold, revokeInvite, transferOwnership,
 } from "../actions";
 
@@ -25,7 +25,7 @@ type Props = {
   households: { id: string; name: string; role: string }[];
   active: { id: string; name: string; type: string; role: Role; level: number } | null;
   members: { id: string; name: string; color: string; role: Role; roleLabel: string }[];
-  invites: { id: string; code: string; role: Role; expires_at: string; max_uses: number; use_count: number; revoked_at: string | null }[];
+  invites: { id: string; code: string; role: Role; expires_at: string; max_uses: number; use_count: number; revoked_at: string | null; email: string | null }[];
 };
 
 const ROLE_OPTIONS: { value: Exclude<Role, "owner">; label: string; hint: string }[] = [
@@ -175,10 +175,20 @@ function Invites({ householdId, invites }: { householdId: string; invites: Props
   const [role, setRole] = useState<Exclude<Role, "owner">>("adult");
   const [ttl, setTtl] = useState(72);
   const [uses, setUses] = useState(1);
+  const [email, setEmail] = useState("");
+  const [mailed, setMailed] = useState<string | null>(null);
   const [created, setCreated] = useState<{ code: string; link: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
 
+  const inviteByMail = () => start(async () => {
+    const r = await createEmailInvite(householdId, email, role);
+    if (!r.ok) { toast.error(r.error); return; }
+    toast.success(r.message!);
+    setMailed(email.trim().toLowerCase());
+    setEmail("");
+    router.refresh();
+  });
   const create = () => start(async () => {
     const r = await createInvite(householdId, role, ttl, uses);
     if (!r.ok) { toast.error(r.error); return; }
@@ -188,62 +198,90 @@ function Invites({ householdId, invites }: { householdId: string; invites: Props
   const copy = async (text: string, what: string) => {
     try { await navigator.clipboard.writeText(text); toast.success(`${what} kopiert.`); } catch { toast.error("Kopieren nicht möglich."); }
   };
-
   // Teilen-Menü des Handys (WhatsApp, iMessage …); ohne Unterstützung wird der Text kopiert
-  const share = async (c: { code: string; link: string }) => {
-    const text = `Komm in unseren Haushalt bei MYNIVO: ${c.link}\n(oder Code ${c.code} bei der Einrichtung eingeben)`;
+  const share = async (text: string) => {
     if (navigator.share) {
       try { await navigator.share({ title: "Einladung zu MYNIVO", text }); } catch { /* abgebrochen */ }
     } else copy(text, "Einladung");
   };
+  const mailText = (to: string) =>
+    `Ich habe dich in unseren Haushalt bei MYNIVO eingeladen. Registriere dich mit dieser E-Mail-Adresse (${to}) – nach der Bestätigung gehörst du automatisch dazu: ${window.location.origin}/registrieren?email=${encodeURIComponent(to)}`;
+  const forever = (d: string) => d === "infinity" || new Date(d).getFullYear() > 9000;
 
   return (
-    <SettingsCard id="einladungen" title="Einladungen" description="Codes und Links sind zeitlich begrenzt. Der Link ist nur jetzt sichtbar – wir speichern ihn nicht im Klartext.">
-      <div className="grid gap-3 sm:grid-cols-3">
+    <SettingsCard id="einladungen" title="Einladungen" description="Mitglieder bleiben dauerhaft im Haushalt, bis du sie entfernst.">
+      <p className="text-sm font-medium">Per E-Mail einladen <Badge>empfohlen</Badge></p>
+      <p className="mt-1 text-sm text-muted">Gilt unbegrenzt. Sobald sich die Person mit dieser Adresse registriert und sie bestätigt, gehört sie automatisch dazu.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">
+        <Field label="E-Mail-Adresse" htmlFor="inv-email">
+          <Input id="inv-email" type="email" inputMode="email" autoComplete="off" placeholder="name@beispiel.de" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
         <Field label="Rolle" htmlFor="inv-role">
           <Select id="inv-role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
             {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </Select>
         </Field>
-        <Field label="Gültig für" htmlFor="inv-ttl">
-          <Select id="inv-ttl" value={ttl} onChange={(e) => setTtl(Number(e.target.value))}>
-            <option value={24}>24 Stunden</option><option value={72}>3 Tage</option><option value={168}>7 Tage</option><option value={720}>30 Tage</option>
-          </Select>
-        </Field>
-        <Field label="Nutzungen" htmlFor="inv-uses">
-          <Select id="inv-uses" value={uses} onChange={(e) => setUses(Number(e.target.value))}>
-            {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n}×</option>)}
-          </Select>
-        </Field>
       </div>
       <p className="mt-2 text-sm text-muted">{ROLE_OPTIONS.find((r) => r.value === role)?.hint}</p>
-      <Button className="mt-3" onClick={create} disabled={pending}><Plus /> Einladung erstellen</Button>
+      <Button className="mt-3" onClick={inviteByMail} disabled={pending || !email.includes("@")}><Mail /> Einladen</Button>
 
-      {created && (
+      {mailed && (
         <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-4" role="status">
-          <p className="text-sm text-muted">Einladungscode</p>
-          <div className="flex items-center gap-2">
-            <span className="num text-2xl font-semibold tracking-[0.3em]" data-testid="invite-code">{created.code}</span>
-            <Button size="icon" variant="ghost" aria-label="Code kopieren" onClick={() => copy(created.code, "Code")}><Copy /></Button>
-          </div>
+          <p className="text-sm">Eingeladen: <strong>{mailed}</strong>. Gib kurz Bescheid, damit sie sich registriert:</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => share(created)}><Share2 /> Einladung senden</Button>
-            <Button size="sm" variant="secondary" onClick={() => copy(created.link, "Link")}><Link2 /> Link kopieren</Button>
+            <Button size="sm" onClick={() => share(mailText(mailed))}><Share2 /> Nachricht senden</Button>
+            <Button size="sm" variant="secondary" asChild>
+              <a href={`mailto:${mailed}?subject=${encodeURIComponent("Einladung zu MYNIVO")}&body=${encodeURIComponent(mailText(mailed))}`}><Mail /> Per E-Mail</a>
+            </Button>
           </div>
         </div>
       )}
 
+      <details className="mt-6 border-t border-line pt-4">
+        <summary className="cursor-pointer text-sm font-medium">Oder mit Code bzw. Link einladen</summary>
+        <p className="mt-1 text-sm text-muted">Für Personen ohne bekannte E-Mail-Adresse. Code und Link sind aus Sicherheitsgründen zeitlich begrenzt – die Mitgliedschaft selbst nicht.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Field label="Code gültig für" htmlFor="inv-ttl">
+            <Select id="inv-ttl" value={ttl} onChange={(e) => setTtl(Number(e.target.value))}>
+              <option value={24}>24 Stunden</option><option value={72}>3 Tage</option><option value={168}>7 Tage</option><option value={336}>14 Tage</option>
+            </Select>
+          </Field>
+          <Field label="Nutzungen" htmlFor="inv-uses">
+            <Select id="inv-uses" value={uses} onChange={(e) => setUses(Number(e.target.value))}>
+              {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n}×</option>)}
+            </Select>
+          </Field>
+        </div>
+        <Button className="mt-3" variant="secondary" onClick={create} disabled={pending}><Plus /> Code erstellen</Button>
+        {created && (
+          <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-4" role="status">
+            <p className="text-sm text-muted">Einladungscode</p>
+            <div className="flex items-center gap-2">
+              <span className="num text-2xl font-semibold tracking-[0.3em]" data-testid="invite-code">{created.code}</span>
+              <Button size="icon" variant="ghost" aria-label="Code kopieren" onClick={() => copy(created.code, "Code")}><Copy /></Button>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => share(`Komm in unseren Haushalt bei MYNIVO: ${created.link}\n(oder Code ${created.code} bei der Einrichtung eingeben)`)}><Share2 /> Einladung senden</Button>
+              <Button size="sm" variant="secondary" onClick={() => copy(created.link, "Link")}><Link2 /> Link kopieren</Button>
+            </div>
+          </div>
+        )}
+      </details>
+
       {invites.length > 0 && (
-        <ul className="mt-4 divide-y divide-line">
-          {invites.map((i) => (
-            <li key={i.id} className="flex items-center gap-3 py-2 text-sm">
-              <span className="num font-medium tracking-widest">{i.code}</span>
-              <Badge>{ROLE_OPTIONS.find((r) => r.value === i.role)?.label ?? i.role}</Badge>
-              <span className="flex-1 text-muted">bis {formatDateTime(i.expires_at)} · {i.use_count}/{i.max_uses}</span>
-              <ActionButton size="sm" variant="ghost" aria-label={`Einladung ${i.code} widerrufen`} run={() => revokeInvite(i.id)}><Trash2 /></ActionButton>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="mt-6 text-sm font-medium">Offene Einladungen</p>
+          <ul className="mt-1 divide-y divide-line">
+            {invites.map((i) => (
+              <li key={i.id} className="flex items-center gap-3 py-2 text-sm">
+                {i.email ? <span className="min-w-0 truncate font-medium">{i.email}</span> : <span className="num font-medium tracking-widest">{i.code}</span>}
+                <Badge>{ROLE_OPTIONS.find((r) => r.value === i.role)?.label ?? i.role}</Badge>
+                <span className="flex-1 truncate text-muted">{forever(i.expires_at) ? "unbegrenzt gültig" : `bis ${formatDateTime(i.expires_at)} · ${i.use_count}/${i.max_uses}`}</span>
+                <ActionButton size="sm" variant="ghost" aria-label={`Einladung ${i.email ?? i.code} widerrufen`} run={() => revokeInvite(i.id)}><Trash2 /></ActionButton>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </SettingsCard>
   );

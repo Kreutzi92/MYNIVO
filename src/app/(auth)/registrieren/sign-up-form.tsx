@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton, fieldError } from "@/components/forms/form-ki
 import { Field, Input } from "@/components/ui/input";
 import { signUp } from "../actions";
 
-export function SignUpForm({ next }: { next?: string }) {
+export function SignUpForm({ next, email }: { next?: string; email?: string }) {
   const [done, setDone] = useState<string | null>(null);
   if (done) {
     return (
@@ -25,7 +25,7 @@ export function SignUpForm({ next }: { next?: string }) {
             <Input id="first_name" name="first_name" autoComplete="given-name" required />
           </Field>
           <Field label="E-Mail" htmlFor="email" error={fieldError(s, "email")}>
-            <Input id="email" name="email" type="email" autoComplete="email" required />
+            <Input id="email" name="email" type="email" autoComplete="email" defaultValue={email} required />
           </Field>
           <Field label="Passwort" htmlFor="password" error={fieldError(s, "password")} hint="Mindestens 10 Zeichen, Buchstaben und Ziffern.">
             <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={10} />
