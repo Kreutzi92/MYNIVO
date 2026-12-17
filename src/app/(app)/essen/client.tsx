@@ -66,7 +66,7 @@ export function MealPlanner({ weekStart, today, meals, recipes, lists, canWrite 
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(copyPreviousWeek(weekStart))}><Copy /> Vorwoche übernehmen</Button>
             {lists.length > 0 && meals.some((m) => m.recipe_id) && (
               <div className="flex items-center gap-1 rounded-xl bg-field p-1">
-                <Select aria-label="Einkaufsliste" value={listId} onChange={(e) => setListId(e.target.value)} className="h-8 w-auto border-0 bg-transparent text-[13px]">
+                <Select aria-label="Einkaufsliste" value={listId} onChange={(e) => setListId(e.target.value)} className="h-8 w-auto border-0 bg-transparent text-[16px] lg:text-[13px]">
                   {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
                 </Select>
                 <Button size="sm" disabled={pending || !listId} onClick={() => run(addMissingToList(weekStart > today ? weekStart : today, end, listId))}><ShoppingCart /> Fehlendes einkaufen</Button>

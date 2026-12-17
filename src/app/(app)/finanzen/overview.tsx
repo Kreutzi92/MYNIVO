@@ -157,7 +157,7 @@ export function FinanceOverview() {
 
           {/* 2 · Konten zum Wischen */}
           <Section title="Konten" href="/finanzen/konten" linkText="Verwalten">
-            <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
+            <div data-no-swipe className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0">
               {f.accounts.map((a, i) => {
                 const Icon = ACCOUNT_ICON[a.type ?? "custom"] ?? Wallet;
                 return (

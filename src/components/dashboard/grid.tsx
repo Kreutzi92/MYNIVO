@@ -105,7 +105,7 @@ export function DashboardGrid({ initial, nodes, scope, enabledModules, canSetDef
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={items.map((i) => i.widget_type)} strategy={rectSortingStrategy}>
-            <motion.div layout className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            <motion.div layout data-no-swipe={editing || undefined} className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
               {items.map((w) => (
                 <Item key={w.widget_type} w={w} node={nodes[w.widget_type]} editing={editing}
                   onToggle={() => setItems((it) => it.map((x) => (x.widget_type === w.widget_type ? { ...x, hidden: !x.hidden } : x)))}

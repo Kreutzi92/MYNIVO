@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export const fieldClass =
-  "w-full rounded-xl border border-transparent bg-field px-3.5 text-[15px] text-fg placeholder:text-muted/80 outline-none transition focus:border-primary/50 focus:bg-card focus:ring-4 focus:ring-primary/10 aria-[invalid=true]:border-danger/60 disabled:opacity-60";
+  "w-full rounded-xl border border-transparent bg-field px-3.5 text-[16px] lg:text-[15px] text-fg placeholder:text-muted/80 outline-none transition focus:border-primary/50 focus:bg-card focus:ring-4 focus:ring-primary/10 aria-[invalid=true]:border-danger/60 disabled:opacity-60";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(fieldClass, "h-11", className)} {...props} />;

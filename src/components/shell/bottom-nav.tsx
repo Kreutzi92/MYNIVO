@@ -13,6 +13,8 @@ const right = [
   { href: "/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/mehr", label: "Mehr", icon: Menu },
 ];
+/** Reihenfolge der Tabs – auch für das Wischen zwischen den Hauptseiten. */
+export const TAB_ORDER = [...left, ...right].map((t) => t.href);
 
 export function BottomNav() {
   const [path, mark] = usePendingPath();

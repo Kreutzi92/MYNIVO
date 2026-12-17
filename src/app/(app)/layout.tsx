@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { TopBar } from "@/components/shell/top-bar";
 import { MotionPrefs } from "@/components/shell/motion-prefs";
+import { SwipeNav } from "@/components/shell/swipe-nav";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await getAppContext();
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <main id="inhalt" className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-5 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
       </div>
       <BottomNav />
+      <SwipeNav />
     </div>
     </AppDataProvider>
   );

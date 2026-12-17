@@ -121,7 +121,24 @@ html.dark[data-accent="koralle"] { --primary: #ff6b81; }
 html {
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
+  /* App-Gefühl: kein Pinch-Zoom, nur Scrollen (eigene Wischgesten übernehmen links/rechts) */
+  touch-action: pan-x pan-y;
+}
+
+/* Nichts darf die Seite seitlich verschieben – horizontale Listen scrollen in sich */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* iOS zoomt bei Eingabefeldern unter 16 px automatisch hinein – Mindestgröße auf Touch-Geräten */
+@layer base {
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
+      font-size: 16px;
+    }
+  }
 }
 
 /* Kein Doppeltipp-Zoom-Verzögern auf Bedienelementen: Reaktion beim ersten Tippen */
