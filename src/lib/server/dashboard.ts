@@ -7,11 +7,16 @@ import type { AppContext } from "./context";
 
 export type LayoutWidget = { id?: string; widget_type: string; position: number; size: "sm" | "md" | "lg" | "xl"; hidden: boolean };
 
-export async function loadLayout(ctx: AppContext): Promise<{ layoutId: string | null; widgets: LayoutWidget[] }> {
+export async function loadLayout(ctx: AppContext): Promise<{ layoutId: string | null; widgets: LayoutWidget[]; householdDefaults: string[] | null }> {
   const fam = ctx.scope === "family" && ctx.householdId;
   let q = ctx.supabase.from("dashboard_layouts").select("id, dashboard_widgets(id, widget_type, position, size, hidden)").eq("user_id", ctx.user.id);
   q = fam ? q.eq("household_id", ctx.householdId!) : q.is("household_id", null);
-  const { data } = await q.maybeSingle();
+  // Eigenes Layout und Haushalts-Standard gleichzeitig laden (ein Roundtrip statt zwei)
+  const [{ data }, { data: hh }] = await Promise.all([
+    q.maybeSingle(),
+    fam ? ctx.supabase.from("households").select("dashboard_defaults").eq("id", ctx.householdId!).single() : Promise.resolve({ data: null }),
+  ]);
+  const householdDefaults = Array.isArray(hh?.dashboard_defaults) && hh.dashboard_defaults.length ? (hh.dashboard_defaults as string[]) : null;
   const scope = fam ? "family" : "me";
   const widgets = ((data?.dashboard_widgets ?? []) as LayoutWidget[])
     .filter((w) => {
@@ -19,7 +24,7 @@ export async function loadLayout(ctx: AppContext): Promise<{ layoutId: string | 
       return d && d.scopes.includes(scope) && ctx.settings.enabled_modules.includes(d.module);
     })
     .sort((a, b) => a.position - b.position);
-  return { layoutId: data?.id ?? null, widgets };
+  return { layoutId: data?.id ?? null, widgets, householdDefaults };
 }
 
 /** Lädt nur die Daten, die die sichtbaren Widgets benötigen. */
@@ -30,13 +35,15 @@ export async function loadDashboardData(ctx: AppContext, types: string[]) {
   const has = (prefix: string) => types.some((t) => t.startsWith(prefix));
   const want = (t: string) => types.includes(t);
 
-  const finance = has("finance.") || want("family.budget") || want("family.savings") ? await loadFinance(ctx) : null;
+  // Finanzen parallel zu allen anderen Abfragen laden (keine Wartekaskade)
+  const financePromise = has("finance.") || want("family.budget") || want("family.savings") ? loadFinance(ctx) : Promise.resolve(null);
 
   const scoped = <T extends { eq: (c: string, v: string) => T; is: (c: string, v: null) => T }>(q: T) =>
     fam ? q.eq("household_id", fam) : q.is("household_id", null);
 
   const needEvents = want("org.today") || want("org.week") || want("family.kids") || want("org.birthdays");
-  const [eventsRes, tasksRes, listRes, healthRes, moodRes, mealsRes, childrenRes] = await Promise.all([
+  const [finance, eventsRes, tasksRes, listRes, healthRes, moodRes, mealsRes, childrenRes] = await Promise.all([
+    financePromise,
     needEvents
       ? sb.from("events").select("id,title,starts_at,ends_at,all_day,rrule,exdates,category,calendar_id,child_id,location, calendar:calendars!inner(name,color,household_id)")
           .filter("calendar.household_id", fam ? "eq" : "is", fam ?? null)

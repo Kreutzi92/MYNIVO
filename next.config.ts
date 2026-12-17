@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: "26mb" },
+    // Client-Router-Cache: bereits besuchte Seiten erscheinen beim Zurückwechseln sofort.
+    // Nur im Browser des jeweiligen Nutzers; Server Actions (revalidatePath) und
+    // router.refresh() verwerfen den Cache, Echtzeit-Seiten aktualisieren sich selbst.
+    staleTimes: { dynamic: 60, static: 300 },
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
