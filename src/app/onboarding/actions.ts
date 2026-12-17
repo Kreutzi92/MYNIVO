@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/server/context";
 import { createClient } from "@/lib/supabase/server";
 import { dbError, formToObject, parseForm, type ActionResult } from "@/lib/server/actions";
-import { DEFAULT_WIDGETS, WIDGETS, widgetDef } from "@/lib/widgets";
+import { DEFAULT_WIDGETS, WIDGETS, widgetAllowed, widgetDef } from "@/lib/widgets";
 import { MODULE_LABELS } from "@/lib/nav";
 import { zMoney } from "@/lib/validation";
 
@@ -87,7 +87,7 @@ export async function ensureLayout(scope: "me" | "family", householdId: string |
     if (error) return;
     layoutId = data.id;
   }
-  const chosen = (types ?? DEFAULT_WIDGETS[scope]).filter((t) => widgetDef(t)?.scopes.includes(scope));
+  const chosen = (types ?? DEFAULT_WIDGETS[scope]).filter((t) => widgetAllowed(widgetDef(t), scope));
   await supabase.from("dashboard_widgets").delete().eq("layout_id", layoutId);
   const rows = chosen.map((t, i) => ({ layout_id: layoutId!, widget_type: t, position: i, size: widgetDef(t)!.defaultSize, hidden: false, config: {} }));
   if (rows.length) await supabase.from("dashboard_widgets").insert(rows);

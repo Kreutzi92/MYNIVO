@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getAppContext } from "@/lib/server/context";
 import { dbError, type ActionResult } from "@/lib/server/actions";
-import { widgetDef } from "@/lib/widgets";
+import { widgetAllowed, widgetDef } from "@/lib/widgets";
 
 const schema = z.array(z.object({
   widget_type: z.string().max(60),
@@ -18,7 +18,7 @@ export async function saveLayout(input: unknown): Promise<ActionResult> {
   const ctx = await getAppContext();
   const fam = ctx.scope === "family" && ctx.householdId ? ctx.householdId : null;
   const scope = fam ? "family" : "me";
-  const widgets = parsed.data.filter((w) => widgetDef(w.widget_type)?.scopes.includes(scope));
+  const widgets = parsed.data.filter((w) => widgetAllowed(widgetDef(w.widget_type), scope));
 
   let q = ctx.supabase.from("dashboard_layouts").select("id").eq("user_id", ctx.user.id);
   q = fam ? q.eq("household_id", fam) : q.is("household_id", null);

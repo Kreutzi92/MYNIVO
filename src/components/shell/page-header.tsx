@@ -19,7 +19,7 @@ export function ScopeBadge({ scope, householdName }: { scope: "me" | "family"; h
     <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-medium",
       scope === "family" ? "bg-primary-soft text-primary" : "bg-field text-muted")}>
       <span className={cn("size-1.5 rounded-full", scope === "family" ? "bg-primary" : "bg-muted")} />
-      {scope === "family" ? householdName ?? "Unsere Familie" : "Mein Bereich · privat"}
+      {scope === "family" ? <>{householdName ?? "Unsere Familie"} · gemeinsam<span className="font-normal opacity-75">· 🔒 = nur für dich</span></> : "Privat · nur für dich"}
     </span>
   );
 }

@@ -17,6 +17,7 @@ import { Avatar } from "@/components/shell/avatar";
 import { addDays } from "@/lib/dates";
 import { zonedParts } from "@/lib/tz";
 import { cn } from "@/lib/utils";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { addComment, addSubtask, deleteSubtask, deleteTask, quickTask, saveTask, setTaskStatus, toggleSubtask } from "./actions";
 
 type Sub = { id: string; title: string; done: boolean; position: number };
@@ -124,7 +125,7 @@ export function TaskBoard({ tasks, assignedFromHousehold, members, meId, scope, 
       ) : groups.map((g) => (
         <section key={g.title}>
           <h3 className={cn("mb-1.5 px-1 text-[12px] font-medium uppercase tracking-wide", "danger" in g && g.danger ? "text-danger" : "text-muted")}>{g.title} · {g.items.length}</h3>
-          <Card className="divide-y divide-line">{g.items.map((t) => <TaskRow key={t.id} t={t} tz={tz} today={today} name={name} onToggle={() => toggle(t)} onOpen={() => setOpenId(t.id)} />)}</Card>
+          <Card className="divide-y divide-line">{g.items.map((t) => <TaskRow key={t.id} priv={scope === "family" && !t.household_id} t={t} tz={tz} today={today} name={name} onToggle={() => toggle(t)} onOpen={() => setOpenId(t.id)} />)}</Card>
         </section>
       ))}
 
@@ -138,7 +139,7 @@ export function TaskBoard({ tasks, assignedFromHousehold, members, meId, scope, 
   );
 }
 
-function TaskRow({ t, tz, today, name, onToggle, onOpen }: { t: Task; tz: string; today: string; name: (id: string | null) => string; onToggle: () => void; onOpen: () => void }) {
+function TaskRow({ t, tz, today, name, onToggle, onOpen, priv }: { priv?: boolean; t: Task; tz: string; today: string; name: (id: string | null) => string; onToggle: () => void; onOpen: () => void }) {
   const done = t.status === "done";
   const d = t.due_at ? zonedParts(t.due_at, tz) : null;
   const subDone = t.subtasks.filter((s) => s.done).length;
@@ -149,7 +150,7 @@ function TaskRow({ t, tz, today, name, onToggle, onOpen }: { t: Task; tz: string
         {done && <Check className="size-3.5" strokeWidth={3} />}
       </button>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <span className={cn("block truncate text-[15px]", done && "text-muted line-through")}>{t.title}</span>
+        <span className={cn("flex items-center gap-1.5 truncate text-[15px]", done && "text-muted line-through")}>{priv && <PrivateBadge />}<span className="truncate">{t.title}</span></span>
         <span className="flex flex-wrap items-center gap-x-2.5 text-[12px] text-muted">
           {d && <span className={cn("inline-flex items-center gap-1 num", !done && d.date < today && "text-danger")}><CalendarDays className="size-3" />{d.date === today ? "Heute" : new Date(`${d.date}T12:00:00Z`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", timeZone: "UTC" })}{d.time !== "23:59" ? ` ${d.time}` : ""}</span>}
           {(t.priority === "high" || t.priority === "urgent") && <span className={cn("inline-flex items-center gap-1", t.priority === "urgent" ? "text-danger" : "text-warning")}><Flag className="size-3" />{PRIO[t.priority].label}</span>}

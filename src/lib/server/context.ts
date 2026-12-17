@@ -1,6 +1,5 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
@@ -63,9 +62,8 @@ export const getAppContext = cache(async () => {
   if (!profile || !settings) redirect("/anmelden");
   const ms = (memberships ?? []) as unknown as Membership[];
   const active = ms.find((m) => m.household_id === settings.active_household_id) ?? ms[0] ?? null;
-  const jar = await cookies();
-  const requested = jar.get("mynivo-scope")?.value === "family" ? "family" : "me";
-  const scope: Scope = requested === "family" && active ? "family" : "me";
+  // Ein gemeinsamer Bereich: Wer in einem Haushalt ist, sieht immer „gemeinsam + eigenes Privates“.
+  const scope: Scope = active ? "family" : "me";
   return {
     supabase,
     user,
@@ -84,16 +82,23 @@ export const getAppContext = cache(async () => {
 export type AppContext = Awaited<ReturnType<typeof getAppContext>>;
 
 /** Filter für teilbare Tabellen je nach Bereich. */
-export function scopeFilter<Q extends { is: (c: string, v: null) => Q; eq: (c: string, v: string) => Q }>(
+/**
+ * Filter für teilbare Tabellen: Haushaltsdaten + eigene private Daten (🔒).
+ * Private Zeilen (household_id IS NULL) liefert die Datenbank ohnehin nur ihrer Besitzerin (RLS).
+ */
+export function scopeFilter<Q extends { is: (c: string, v: null) => Q; or: (f: string) => Q }>(
   q: Q, ctx: Pick<AppContext, "scope" | "householdId" | "user">,
 ): Q {
-  if (ctx.scope === "family" && ctx.householdId) return q.eq("household_id", ctx.householdId);
+  if (ctx.scope === "family" && ctx.householdId) return q.or(sharedOrMine(ctx.householdId));
   return q.is("household_id", null);
 }
 
+/** PostgREST-Filter „gemeinsam im Haushalt ODER privat (nur eigene, per RLS)“. */
+export const sharedOrMine = (householdId: string) => `household_id.eq.${householdId},household_id.is.null`;
+
 /** Sichtbarkeitsfelder für neue Datensätze im aktuellen Bereich. */
-export function ownership(ctx: Pick<AppContext, "scope" | "householdId" | "user">, visibility?: "household" | "members") {
-  if (ctx.scope === "family" && ctx.householdId) {
+export function ownership(ctx: Pick<AppContext, "scope" | "householdId" | "user">, visibility?: "household" | "members" | "private") {
+  if (ctx.scope === "family" && ctx.householdId && visibility !== "private") {
     return { owner_id: ctx.user.id, household_id: ctx.householdId, visibility: visibility ?? ("household" as const) };
   }
   return { owner_id: ctx.user.id, household_id: null, visibility: "private" as const };

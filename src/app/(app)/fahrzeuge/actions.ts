@@ -18,7 +18,7 @@ const vehicleSchema = z.object({
   initial_odometer_km: kmOpt,
   insurance: zMoneyOptional, tax: zMoneyOptional,
   hu_due: zDateOptional, service_due: zDateOptional, service_due_km: kmOpt,
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 export async function saveVehicle(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

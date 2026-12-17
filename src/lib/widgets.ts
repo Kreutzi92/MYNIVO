@@ -46,3 +46,6 @@ export const DEFAULT_WIDGETS: Record<WidgetScope, string[]> = {
 };
 
 export const widgetDef = (type: string) => WIDGETS.find((w) => w.type === type);
+
+/** Im gemeinsamen Bereich sind alle Widgets erlaubt (private wie Gesundheit zeigen nur die eigenen Daten). */
+export const widgetAllowed = (d: WidgetDef | undefined, scope: WidgetScope) => !!d && (scope === "family" || d.scopes.includes(scope));

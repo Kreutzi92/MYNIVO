@@ -115,7 +115,7 @@ const calendarSchema = z.object({
   id: optUuid,
   name: zText(60, "Name"),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 export async function saveCalendar(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

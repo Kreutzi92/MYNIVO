@@ -9,6 +9,7 @@ import { formatCents } from "@/lib/money";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { LoadError } from "@/components/shell/load-error";
 import { ListDialog } from "./client";
@@ -41,7 +42,7 @@ export function ListsOverview() {
                 <Card className="flex items-center gap-4 p-5 transition group-hover:shadow-float">
                   <div className="grid size-11 place-items-center rounded-2xl bg-primary-soft text-primary"><ShoppingCart className="size-5" /></div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{l.name} {l.archived && <Badge>archiviert</Badge>}</p>
+                    <p className="flex items-center gap-1.5 truncate font-medium">{p.scope === "family" && !l.household_id && <PrivateBadge />}<span className="truncate">{l.name}</span> {l.archived && <Badge>archiviert</Badge>}</p>
                     <p className="text-[12px] text-muted num">
                       {open.length} offen{inCart ? ` · ${inCart} im Korb` : ""}{l.store ? ` · ${l.store}` : ""}{est ? ` · ≈ ${formatCents(est)}` : ""}
                     </p>

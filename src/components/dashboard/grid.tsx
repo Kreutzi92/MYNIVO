@@ -12,7 +12,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Eye, EyeOff, GripVertical, LayoutGrid, Plus, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { WIDGETS, type WidgetSize } from "@/lib/widgets";
+import { WIDGETS, widgetAllowed, type WidgetSize } from "@/lib/widgets";
 import { cn } from "@/lib/utils";
 import { saveLayout, setHouseholdDefault } from "@/app/(app)/uebersicht/actions";
 
@@ -80,7 +80,7 @@ export function DashboardGrid({ initial, nodes, scope, enabledModules, canSetDef
     invalidateAppData();
     if (refresh) router.refresh();
   });
-  const available = WIDGETS.filter((w) => w.scopes.includes(scope) && enabledModules.includes(w.module) && !items.some((i) => i.widget_type === w.type));
+  const available = WIDGETS.filter((w) => widgetAllowed(w, scope) && enabledModules.includes(w.module) && !items.some((i) => i.widget_type === w.type));
 
   return (
     <>

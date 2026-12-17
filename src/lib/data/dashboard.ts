@@ -1,8 +1,8 @@
 import { addDays, todayIn } from "@/lib/dates";
 import { expandAll } from "@/lib/calendar/recurrence";
-import { widgetDef } from "@/lib/widgets";
+import { widgetAllowed, widgetDef } from "@/lib/widgets";
 import { fetchFinance } from "./finance";
-import { familyOf, type DataParams, type DB } from "./params";
+import { familyOf, sharedOrMine, type DataParams, type DB } from "./params";
 
 export type LayoutWidget = { id?: string; widget_type: string; position: number; size: "sm" | "md" | "lg" | "xl"; hidden: boolean };
 
@@ -20,7 +20,7 @@ export async function fetchLayout(sb: DB, p: DataParams): Promise<{ layoutId: st
   const widgets = ((data?.dashboard_widgets ?? []) as LayoutWidget[])
     .filter((w) => {
       const d = widgetDef(w.widget_type);
-      return d && d.scopes.includes(scope) && p.enabledModules.includes(d.module);
+      return widgetAllowed(d, scope) && p.enabledModules.includes(d!.module);
     })
     .sort((a, b) => a.position - b.position);
   return { layoutId: data?.id ?? null, widgets, householdDefaults };
@@ -36,16 +36,16 @@ export async function fetchDashboardData(sb: DB, p: DataParams, types: string[])
   // Finanzen parallel zu allen anderen Abfragen laden (keine Wartekaskade)
   const financePromise = has("finance.") || want("family.budget") || want("family.savings") ? fetchFinance(sb, p) : Promise.resolve(null);
 
-  const scoped = <T extends { eq: (c: string, v: string) => T; is: (c: string, v: null) => T }>(q: T) =>
-    fam ? q.eq("household_id", fam) : q.is("household_id", null);
+  // Gemeinsam + eigene private Einträge (privat liefert RLS nur der Besitzerin)
+  const scoped = <T extends { or: (f: string) => T; is: (c: string, v: null) => T }>(q: T) =>
+    fam ? q.or(sharedOrMine(fam)) : q.is("household_id", null);
 
   const needEvents = want("org.today") || want("org.week") || want("family.kids") || want("org.birthdays");
   const [finance, eventsRes, tasksRes, listRes, healthRes, moodRes, mealsRes, childrenRes] = await Promise.all([
     financePromise,
     needEvents
       ? sb.from("events").select("id,title,starts_at,ends_at,all_day,rrule,exdates,category,calendar_id,child_id,location, calendar:calendars!inner(name,color,household_id)")
-          .filter("calendar.household_id", fam ? "eq" : "is", fam ?? null)
-          .or(`rrule.not.is.null,and(starts_at.lte.${addDays(today, 8)}T23:59:59Z,ends_at.gte.${today}T00:00:00Z)`)
+                    .or(`rrule.not.is.null,and(starts_at.lte.${addDays(today, 8)}T23:59:59Z,ends_at.gte.${today}T00:00:00Z)`)
           .limit(500)
       : Promise.resolve({ data: null }),
     want("org.tasks") || want("org.overdue") || want("family.chores")
@@ -54,11 +54,11 @@ export async function fetchDashboardData(sb: DB, p: DataParams, types: string[])
     want("org.shopping")
       ? scoped(sb.from("shopping_lists").select("id,name, shopping_items(id,name,quantity,unit,checked)").eq("archived", false)).order("position").limit(1)
       : Promise.resolve({ data: null }),
-    has("health.") && !fam
-      ? sb.from("health_entries").select("metric,value,value2,recorded_on").gte("recorded_on", addDays(today, -60)).order("recorded_at", { ascending: false }).limit(500)
+    has("health.")
+      ? sb.from("health_entries").select("metric,value,value2,recorded_on").eq("owner_id", p.userId).gte("recorded_on", addDays(today, -60)).order("recorded_at", { ascending: false }).limit(500)
       : Promise.resolve({ data: null }),
-    (want("health.checkin") || want("health.mood")) && !fam
-      ? sb.from("mood_entries").select("entry_date,mood,energy,stress,sleep_quality").gte("entry_date", addDays(today, -13)).order("entry_date")
+    (want("health.checkin") || want("health.mood"))
+      ? sb.from("mood_entries").select("entry_date,mood,energy,stress,sleep_quality").eq("owner_id", p.userId).gte("entry_date", addDays(today, -13)).order("entry_date")
       : Promise.resolve({ data: null }),
     want("family.meals")
       ? scoped(sb.from("meal_plans").select("id,plan_date,slot,title,recipe:recipes(title)")).gte("plan_date", today).lte("plan_date", addDays(today, 6)).order("plan_date")
@@ -69,7 +69,12 @@ export async function fetchDashboardData(sb: DB, p: DataParams, types: string[])
   ]);
 
   const from = new Date(`${today}T00:00:00Z`);
-  const occ = eventsRes.data ? expandAll(eventsRes.data as never[], new Date(from.getTime() - 86400000), new Date(from.getTime() + 8 * 86400000)) : [];
+  // Termine: gemeinsamer Kalender + eigene private (andere Haushalte ausblenden)
+  const evs = (eventsRes.data ?? []).filter((e) => {
+    const hh = (e as unknown as { calendar: { household_id: string | null } }).calendar.household_id;
+    return hh === null || hh === fam;
+  });
+  const occ = evs.length ? expandAll(evs as never[], new Date(from.getTime() - 86400000), new Date(from.getTime() + 8 * 86400000)) : [];
 
   return {
     today,

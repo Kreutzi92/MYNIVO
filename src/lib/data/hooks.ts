@@ -5,7 +5,7 @@ import { useDataParams } from "@/components/providers/app-data";
 import { fetchFinance } from "./finance";
 import { fetchDashboardData, fetchLayout } from "./dashboard";
 import { fetchCalendar } from "./calendar";
-import { familyOf } from "./params";
+import { familyOf, sharedOrMine } from "./params";
 
 /** Bereichsschlüssel: Daten von „Mein Bereich“ und „Unsere Familie“ liegen getrennt im Cache. */
 function useScopeKey() {
@@ -54,8 +54,8 @@ export function useShoppingLists() {
     queryKey: ["shopping-lists", ...scope],
     queryFn: async () => {
       let q = createClient().from("shopping_lists")
-        .select("id, name, store, budget_cents, archived, shopping_items(id, checked, est_price_cents, actual_price_cents)");
-      q = fam ? q.eq("household_id", fam) : q.is("household_id", null).eq("owner_id", p.userId);
+        .select("id, name, store, budget_cents, archived, household_id, shopping_items(id, checked, est_price_cents, actual_price_cents)");
+      q = fam ? q.or(sharedOrMine(fam)) : q.is("household_id", null).eq("owner_id", p.userId);
       const { data, error } = await q.order("archived").order("position").order("created_at");
       if (error) throw error;
       return data ?? [];

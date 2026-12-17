@@ -18,7 +18,7 @@ const goalSchema = z.object({
   target_value: dec("Zielwert fehlt."),
   start_date: zDate,
   target_date: zDateOptional,
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
   milestones: z.string().optional(),
 }).superRefine((d, c) => {
   if (d.target_value === d.start_value) c.addIssue({ code: "custom", path: ["target_value"], message: "Zielwert muss sich vom Startwert unterscheiden." });

@@ -152,7 +152,7 @@ export async function saveTrip(_: ActionResult | null, fd: FormData): Promise<Ac
   const p = parseForm(z.object({
     id: zUuid.optional(), title: z.string().trim().min(1, "Titel fehlt.").max(120), destination: z.string().trim().max(120).optional(),
     starts_on: zDate, ends_on: zDate, budget: zMoneyOptional, notes: z.string().trim().max(4000).optional(),
-    visibility: z.enum(["household", "members"]).optional(),
+    visibility: z.enum(["household", "members", "private"]).optional(),
   }).refine((d) => d.ends_on >= d.starts_on, { path: ["ends_on"], message: "Ende liegt vor dem Beginn." }), formToObject(fd));
   if (!p.ok) return p;
   const ctx = await getAppContext();

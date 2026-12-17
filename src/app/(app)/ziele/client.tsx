@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/dates";
 import { GOAL_CATEGORY_LABEL, GOAL_STATUS_LABEL, goalPace, goalProgress } from "@/lib/goals";
 import type { ActionResult } from "@/lib/server/actions";
 import { cn } from "@/lib/utils";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { addGoalUpdate, addMilestone, deleteGoal, deleteMilestone, saveGoal, setGoalStatus, toggleMilestone } from "./actions";
 
 type Category = keyof typeof GOAL_CATEGORY_LABEL;
@@ -71,7 +72,7 @@ function GoalCard({ g, today, canWrite, onOpen, scope }: { g: Goal; today: strin
     <Card className={cn("flex flex-col p-5", g.status === "paused" && "opacity-70")}>
       <div className="flex items-start justify-between gap-2">
         <button type="button" onClick={onOpen} className="min-w-0 text-left">
-          <p className="truncate font-medium">{g.title}</p>
+          <p className="flex items-center gap-1.5 truncate font-medium">{scope === "family" && g.visibility === "private" && <PrivateBadge />}<span className="truncate">{g.title}</span></p>
           <p className="mt-0.5 flex flex-wrap gap-1.5 text-[12px] text-muted">
             <Badge>{GOAL_CATEGORY_LABEL[g.category]}</Badge>
             {g.status !== "active" && <Badge tone={g.status === "achieved" ? "success" : "neutral"}>{GOAL_STATUS_LABEL[g.status]}</Badge>}

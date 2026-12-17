@@ -22,7 +22,7 @@ const listSchema = z.object({
   name: zText(80, "Name"),
   store: zOptText(80),
   budget: zMoneyOptional,
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 export async function saveList(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -163,7 +163,7 @@ const invSchema = z.object({
   min_quantity: z.string().trim().optional().transform((v) => (v ? Number(v.replace(",", ".")) : null)).pipe(z.number().min(0).max(99999).nullable()),
   best_before: zDateOptional,
   location: zOptText(60),
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 export async function saveInventory(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

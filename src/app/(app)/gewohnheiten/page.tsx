@@ -9,7 +9,7 @@ export default async function HabitsPage() {
   const ctx = await getAppContext();
   const today = todayIn(ctx.settings.timezone);
   const [{ data }, members] = await Promise.all([
-    scopeFilter(ctx.supabase.from("habits").select("id, name, icon, color, frequency, target_per_period, archived, owner_id, created_at, habit_entries(user_id, entry_date, count)"), ctx)
+    scopeFilter(ctx.supabase.from("habits").select("id, name, icon, color, frequency, target_per_period, archived, owner_id, household_id, created_at, habit_entries(user_id, entry_date, count)"), ctx)
       .gte("habit_entries.entry_date", addDays(today, -400)).order("archived").order("created_at"),
     ctx.householdId && ctx.scope === "family"
       ? ctx.supabase.rpc("household_directory", { p_household: ctx.householdId }).then((r) => r.data ?? [])

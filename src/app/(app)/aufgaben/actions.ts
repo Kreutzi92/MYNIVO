@@ -24,7 +24,7 @@ const taskSchema = z.object({
   assignee_id: optUuid,
   repeat: z.enum(["none", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).default("none"),
   project: zOptText(80),
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 export async function saveTask(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

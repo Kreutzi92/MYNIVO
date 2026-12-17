@@ -17,11 +17,12 @@ import { addDays, fromISO } from "@/lib/dates";
 import { FREQUENCY_LABEL, PERIOD_NOUN, bestStreak, completionRate, countsByPeriod, currentStreak, periodKey, type Frequency } from "@/lib/goals";
 import type { ActionResult } from "@/lib/server/actions";
 import { cn } from "@/lib/utils";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { archiveHabit, deleteHabit, saveHabit, setHabitCount } from "./actions";
 
 export type Habit = {
   id: string; name: string; icon: string; color: string; frequency: Frequency; target_per_period: number; archived: boolean;
-  owner_id: string; created_at: string; habit_entries: { user_id: string; entry_date: string; count: number }[];
+  owner_id: string; household_id?: string | null; created_at: string; habit_entries: { user_id: string; entry_date: string; count: number }[];
 };
 type Member = { id: string; name: string; color: string };
 
@@ -124,7 +125,7 @@ function HabitCard({ h, today, days, weekStart, meId, scope, canWrite, members }
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: h.color }}><Icon className="size-5" /></span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{h.name}</p>
+          <p className="flex items-center gap-1.5 truncate font-medium">{scope === "family" && !h.household_id && <PrivateBadge />}<span className="truncate">{h.name}</span></p>
           <p className="text-[12px] text-muted num">
             {target}× {FREQUENCY_LABEL[h.frequency]}
             {h.frequency !== "daily" && <> · diese {h.frequency === "weekly" ? "Woche" : "Monat"}: {periodNow}/{target}</>}

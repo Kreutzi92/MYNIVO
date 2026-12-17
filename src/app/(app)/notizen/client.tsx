@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, CheckSquare, Pin, PinOff, Plus, Search, StickyNote, Trash2 } from "lucide-react";
+import { Check, CheckSquare, Lock, Pin, PinOff, Plus, Search, StickyNote, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -14,9 +14,10 @@ import { createClient } from "@/lib/supabase/client";
 import { subscribeAuthed } from "@/lib/supabase/realtime";
 import { noteLines, todoProgress, toggleTodo } from "@/lib/notes";
 import { cn } from "@/lib/utils";
+import { PrivateBadge } from "@/components/ui/private-badge";
 import { createNote, deleteNote, discardIfEmpty, updateNote } from "./actions";
 
-export type Note = { id: string; title: string; body: string; pinned: boolean; color: string | null; owner_id: string; updated_at: string };
+export type Note = { id: string; title: string; body: string; pinned: boolean; color: string | null; owner_id: string; household_id: string | null; updated_at: string };
 const COLORS: (string | null)[] = [null, "#FEF3C7", "#DCFCE7", "#DBEAFE", "#FCE7F3", "#EDE9FE"];
 
 export function NotesView({ notes, scope, householdId, canWrite, names, meId }: {
@@ -39,10 +40,10 @@ export function NotesView({ notes, scope, householdId, canWrite, names, meId }: 
     return () => { clearTimeout(t); stop(); };
   }, [scope, householdId, router]);
 
-  const create = useCallback(() => {
+  const create = useCallback((priv = false) => {
     if (!canWrite) return;
     start(async () => {
-      const r = await createNote();
+      const r = await createNote(priv ? { visibility: "private" } : {});
       if (!r.ok) { toast.error(r.error); return; }
       setOpenId((r.data as { id: string }).id);
       const p = new URLSearchParams(sp); p.delete("neu");
@@ -66,14 +67,15 @@ export function NotesView({ notes, scope, householdId, canWrite, names, meId }: 
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input aria-label="Notizen durchsuchen" placeholder="Notizen durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
-        {canWrite && <Button onClick={create}><Plus /> Notiz</Button>}
+        {canWrite && <Button onClick={() => create()}><Plus /> Notiz</Button>}
+        {canWrite && scope === "family" && <Button variant="secondary" onClick={() => create(true)}><Lock /> Private Notiz</Button>}
       </div>
       {!list.length ? (
         <Card><EmptyState icon={StickyNote} title={q ? "Nichts gefunden" : "Noch keine Notizen"} text={q ? undefined : "Gedanken, Packlisten, WLAN-Passwort für Gäste – mit „- [ ]“ entstehen abhakbare Listen."} /></Card>
       ) : (
         <>
-          {pinned.length > 0 && <Grid title="Angeheftet" notes={pinned} onOpen={setOpenId} names={names} meId={meId} canWrite={canWrite} />}
-          <Grid title={pinned.length ? "Weitere" : undefined} notes={rest} onOpen={setOpenId} names={names} meId={meId} canWrite={canWrite} />
+          {pinned.length > 0 && <Grid title="Angeheftet" family={scope === "family"} notes={pinned} onOpen={setOpenId} names={names} meId={meId} canWrite={canWrite} />}
+          <Grid title={pinned.length ? "Weitere" : undefined} family={scope === "family"} notes={rest} onOpen={setOpenId} names={names} meId={meId} canWrite={canWrite} />
         </>
       )}
       {open && <Editor key={open.id} note={open} canWrite={canWrite} onClose={() => setOpenId(null)} />}
@@ -81,19 +83,19 @@ export function NotesView({ notes, scope, householdId, canWrite, names, meId }: 
   );
 }
 
-function Grid({ title, notes, onOpen, names, meId, canWrite }: { title?: string; notes: Note[]; onOpen: (id: string) => void; names: Record<string, string>; meId: string; canWrite: boolean }) {
+function Grid({ title, family, notes, onOpen, names, meId, canWrite }: { title?: string; family: boolean; notes: Note[]; onOpen: (id: string) => void; names: Record<string, string>; meId: string; canWrite: boolean }) {
   if (!notes.length) return null;
   return (
     <section>
       {title && <h2 className="mb-2 text-[12px] font-medium uppercase tracking-wide text-muted">{title}</h2>}
       <div className="columns-1 gap-3 sm:columns-2 xl:columns-3 [&>*]:mb-3">
-        {notes.map((n) => <NoteCard key={n.id} n={n} onOpen={() => onOpen(n.id)} author={n.owner_id !== meId ? names[n.owner_id] : undefined} canWrite={canWrite} />)}
+        {notes.map((n) => <NoteCard key={n.id} n={n} onOpen={() => onOpen(n.id)} author={n.owner_id !== meId ? names[n.owner_id] : undefined} canWrite={canWrite} priv={family && !n.household_id} />)}
       </div>
     </section>
   );
 }
 
-function NoteCard({ n, onOpen, author, canWrite }: { n: Note; onOpen: () => void; author?: string; canWrite: boolean }) {
+function NoteCard({ n, onOpen, author, canWrite, priv }: { n: Note; onOpen: () => void; author?: string; canWrite: boolean; priv?: boolean }) {
   const [body, setBody] = useState(n.body);
   const [seed, setSeed] = useState(n.body);
   if (seed !== n.body) { setSeed(n.body); setBody(n.body); }
@@ -108,7 +110,7 @@ function NoteCard({ n, onOpen, author, canWrite }: { n: Note; onOpen: () => void
   return (
     <Card className="break-inside-avoid p-4 transition hover:shadow-md dark:!bg-card" style={n.color ? { background: n.color, color: "#111827" } : undefined}>
       <button type="button" onClick={onOpen} className="block w-full text-left">
-        {n.title && <p className="mb-1 font-semibold">{n.title}</p>}
+        {(n.title || priv) && <p className="mb-1 flex items-center gap-1.5 font-semibold">{priv && <PrivateBadge />}{n.title}</p>}
       </button>
       <div className="space-y-0.5 text-[13px]">
         {lines.map((l) => l.kind === "todo" ? (

@@ -25,3 +25,6 @@ export type DataParams = {
 
 /** Haushalts-ID nur im Bereich „Unsere Familie“ – sonst ausschließlich private Daten. */
 export const familyOf = (p: DataParams) => (p.scope === "family" && p.householdId ? p.householdId : null);
+
+/** PostgREST-Filter „gemeinsam im Haushalt ODER eigene private Daten“ (privat liefert RLS nur der Besitzerin). */
+export const sharedOrMine = (householdId: string) => `household_id.eq.${householdId},household_id.is.null`;

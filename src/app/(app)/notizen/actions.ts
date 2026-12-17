@@ -7,8 +7,8 @@ import { zUuid } from "@/lib/validation";
 
 const done = (message?: string): ActionResult => { revalidatePath("/notizen"); revalidatePath("/uebersicht"); return { ok: true, message }; };
 
-export async function createNote(input: { title?: string; body?: string; visibility?: "household" | "members" } = {}): Promise<ActionResult<{ id: string }>> {
-  const p = z.object({ title: z.string().max(200).default(""), body: z.string().max(50000).default(""), visibility: z.enum(["household", "members"]).optional() }).safeParse(input);
+export async function createNote(input: { title?: string; body?: string; visibility?: "household" | "members" | "private" } = {}): Promise<ActionResult<{ id: string }>> {
+  const p = z.object({ title: z.string().max(200).default(""), body: z.string().max(50000).default(""), visibility: z.enum(["household", "members", "private"]).optional() }).safeParse(input);
   if (!p.success) return { ok: false, error: "Notiz ist zu lang." };
   const ctx = await getAppContext();
   const { data, error } = await ctx.supabase.from("notes").insert({ title: p.data.title, body: p.data.body, ...ownership(ctx, p.data.visibility) }).select("id").single();

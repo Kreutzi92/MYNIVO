@@ -4,7 +4,6 @@ import { useTheme } from "next-themes";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, Search, Moon, Sun, Monitor, LogOut, Settings, User, Home, Check } from "lucide-react";
-import { ScopeSwitch } from "./scope-switch";
 import { QuickActionButton } from "./quick-actions";
 import { Dropdown, DropdownContent, DropdownItem, DropdownLabel, DropdownSeparator, DropdownTrigger } from "@/components/ui/dropdown";
 import { Avatar } from "@/components/shell/avatar";
@@ -47,7 +46,11 @@ export function TopBar(props: {
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-4 lg:h-16 lg:px-8">
         <Link href="/uebersicht" className="lg:hidden" aria-label="Übersicht"><LogoMark className="size-7" /></Link>
         <div className="flex flex-1 justify-center lg:justify-start">
-          <ScopeSwitch scope={props.scope} hasHousehold={props.households.length > 0} householdName={active?.name} />
+          {active && (
+            <span className="inline-flex max-w-[60vw] items-center gap-1.5 truncate rounded-full bg-primary-soft px-3 py-1 text-[13px] font-medium text-primary">
+              <Home className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{active.name}</span>
+            </span>
+          )}
         </div>
         <Link href="/suche" aria-label="Suche" className="grid size-9 place-items-center rounded-xl text-muted hover:bg-field hover:text-fg">
           <Search className="size-[18px]" />

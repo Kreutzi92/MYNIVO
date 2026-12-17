@@ -13,7 +13,7 @@ const habitSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#6366F1"),
   frequency: z.enum(["daily", "weekly", "monthly"]),
   target_per_period: z.coerce.number().int("Ganze Zahl").min(1, "Mindestens 1").max(100),
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 const done = (message?: string): ActionResult => { revalidatePath("/gewohnheiten"); revalidatePath("/uebersicht"); return { ok: true, message }; };

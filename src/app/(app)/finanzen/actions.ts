@@ -14,7 +14,7 @@ const done = (message?: string): ActionResult => {
 };
 
 const ACCOUNT_TYPES = ["checking", "savings", "call_money", "cash", "credit_card", "paypal", "custom"] as const;
-const vis = z.enum(["household", "members"]).optional();
+const vis = z.enum(["household", "members", "private"]).optional();
 
 // ---------------------------------------------------------------------------
 // Konten

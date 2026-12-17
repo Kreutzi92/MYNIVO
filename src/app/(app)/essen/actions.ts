@@ -25,7 +25,7 @@ const recipeSchema = z.object({
   instructions: z.string().trim().max(10000).optional(),
   est_cost: zMoneyOptional,
   tags: z.string().trim().max(300).optional(),
-  visibility: z.enum(["household", "members"]).optional(),
+  visibility: z.enum(["household", "members", "private"]).optional(),
 });
 
 export async function saveRecipe(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

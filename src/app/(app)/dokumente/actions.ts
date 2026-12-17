@@ -24,7 +24,7 @@ const tagsOf = (s?: string) => [...new Set((s ?? "").split(/[,#]/).map((t) => t.
  * am Storage-Objekt geprüft – Angaben des Browsers werden nicht übernommen.
  */
 export async function createDocument(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const p = parseForm(z.object({ ...meta, storage_path: z.string(), visibility: z.enum(["household", "members"]).optional() }), formToObject(fd));
+  const p = parseForm(z.object({ ...meta, storage_path: z.string(), visibility: z.enum(["household", "members", "private"]).optional() }), formToObject(fd));
   if (!p.ok) return p;
   const ctx = await getAppContext();
   const m = p.data.storage_path.match(/^([0-9a-f-]{36})\/([0-9a-f-]{36}\.(pdf|png|jpg|jpeg|webp|heic))$/);
