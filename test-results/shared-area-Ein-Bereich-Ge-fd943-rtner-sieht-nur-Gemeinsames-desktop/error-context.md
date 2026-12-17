@@ -14,31 +14,23 @@
 ```
 Error: expect(locator).toContainText(expected) failed
 
-Locator: getByRole('region', { name: '🔒 Deine privaten Fixkosten & Abos' })
-Expected substring: "1 Abos"
-Received string:    "🔒 Deine privaten Fixkosten & Abos10,99 €/ Monat131,88 € im Jahr · 1 Posten Abos & Mitgliedschaften10,99 € / Monat1 Abo · 131,88 € / JahrFeste Einnahmen0,00 € / MonatGehalt, Kindergeld …Abos & Mitgliedschaften · 110,99 €"
+Locator: getByRole('link', { name: 'Dein privater Spielraum' })
+Expected substring: "nur für dich sichtbar"
+Received string:    " Dein privater Spielraum478,02 €≈ 31,86 € pro Tag · 1 KontoNur für dich sichtbar – zählt nicht ins Gemeinsame"
 Timeout: 10000ms
 
 Call log:
-  - Expect "toContainText" getByRole('region', { name: '🔒 Deine privaten Fixkosten & Abos' }) with timeout 10000ms
-  - waiting for getByRole('region', { name: '🔒 Deine privaten Fixkosten & Abos' })
-    24 × locator resolved to <section aria-label="🔒 Deine privaten Fixkosten & Abos" class="glass-card relative overflow-hidden rounded-[28px] p-5 lg:p-7">…</section>
-       - unexpected value "🔒 Deine privaten Fixkosten & Abos10,99 €/ Monat131,88 € im Jahr · 1 Posten Abos & Mitgliedschaften10,99 € / Monat1 Abo · 131,88 € / JahrFeste Einnahmen0,00 € / MonatGehalt, Kindergeld …Abos & Mitgliedschaften · 110,99 €"
+  - Expect "toContainText" getByRole('link', { name: 'Dein privater Spielraum' }) with timeout 10000ms
+  - waiting for getByRole('link', { name: 'Dein privater Spielraum' })
+    24 × locator resolved to <a href="/finanzen/konten" aria-label="Dein privater Spielraum" class="glass-card flex flex-col rounded-[22px] p-4 active:scale-[0.99]">…</a>
+       - unexpected value " Dein privater Spielraum478,02 €≈ 31,86 € pro Tag · 1 KontoNur für dich sichtbar – zählt nicht ins Gemeinsame"
 
 ```
 
 ```yaml
-- region "🔒 Deine privaten Fixkosten & Abos":
-  - paragraph: 🔒 Deine privaten Fixkosten & Abos
-  - paragraph: 10,99 €/ Monat
-  - paragraph: 131,88 € im Jahr · 1 Posten
-  - paragraph: Abos & Mitgliedschaften
-  - paragraph: 10,99 € / Monat
-  - paragraph: 1 Abo · 131,88 € / Jahr
-  - paragraph: Feste Einnahmen
-  - paragraph: 0,00 € / Monat
-  - paragraph: Gehalt, Kindergeld …
-  - text: Abos & Mitgliedschaften · 1 10,99 €
+- link "Dein privater Spielraum":
+  - /url: /finanzen/konten
+  - text: Dein privater Spielraum 478,02 € ≈ 31,86 € pro Tag · 1 Konto Nur für dich sichtbar – zählt nicht ins Gemeinsame
 ```
 
 # Test source
@@ -88,8 +80,7 @@ Call log:
   42 |   await expect(sharedHero).toContainText("11.460,00 € im Jahr");
   43 |   const privHero = a.page.getByRole("region", { name: "🔒 Deine privaten Fixkosten & Abos" });
   44 |   await expect(privHero).toContainText("10,99 €");
-> 45 |   await expect(privHero).toContainText("1 Abos");
-     |                          ^ Error: expect(locator).toContainText(expected) failed
+  45 |   await expect(privHero).toContainText("1 Abo ·");
   46 | 
   47 |   // Neues Abo per Schnellvorlage – Live-Umrechnung auf Monat/Jahr
   48 |   await a.page.getByRole("button", { name: "Eintragen" }).click();
@@ -100,12 +91,13 @@ Call log:
   53 |   await a.page.selectOption("#racc", shared!.id);
   54 |   await dialog(a.page).getByRole("button", { name: "Speichern" }).click();
   55 |   await expect(sharedHero).toContainText("967,99 €");
-  56 |   await expect(sharedHero).toContainText("1 Abos");
+  56 |   await expect(sharedHero).toContainText("1 Abo ·");
   57 | 
   58 |   // Finanz-Übersicht: gemeinsam groß, privater Spielraum getrennt
   59 |   await a.page.goto("/finanzen");
   60 |   await expect(a.page.getByText("Gemeinsam frei bis")).toBeVisible();
-  61 |   await expect(a.page.getByRole("link", { name: "Dein privater Spielraum" })).toContainText("nur für dich sichtbar");
+> 61 |   await expect(a.page.getByRole("link", { name: "Dein privater Spielraum" })).toContainText("nur für dich sichtbar");
+     |                                                                               ^ Error: expect(locator).toContainText(expected) failed
   62 |   await expect(a.page.getByRole("link", { name: "Fixkosten und Abos" })).toContainText("967,99 €");
   63 | 
   64 |   // Ben sieht das Gemeinsame, aber nichts Privates von Anna

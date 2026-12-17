@@ -42,7 +42,7 @@ test("Ein Bereich: Gemeinsames + eigenes Privates, Partner sieht nur Gemeinsames
   await expect(sharedHero).toContainText("11.460,00 € im Jahr");
   const privHero = a.page.getByRole("region", { name: "🔒 Deine privaten Fixkosten & Abos" });
   await expect(privHero).toContainText("10,99 €");
-  await expect(privHero).toContainText("1 Abos");
+  await expect(privHero).toContainText("1 Abo ·");
 
   // Neues Abo per Schnellvorlage – Live-Umrechnung auf Monat/Jahr
   await a.page.getByRole("button", { name: "Eintragen" }).click();
@@ -53,7 +53,7 @@ test("Ein Bereich: Gemeinsames + eigenes Privates, Partner sieht nur Gemeinsames
   await a.page.selectOption("#racc", shared!.id);
   await dialog(a.page).getByRole("button", { name: "Speichern" }).click();
   await expect(sharedHero).toContainText("967,99 €");
-  await expect(sharedHero).toContainText("1 Abos");
+  await expect(sharedHero).toContainText("1 Abo ·");
 
   // Finanz-Übersicht: gemeinsam groß, privater Spielraum getrennt
   await a.page.goto("/finanzen");
