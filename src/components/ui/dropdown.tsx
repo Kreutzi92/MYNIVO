@@ -8,7 +8,7 @@ export function DropdownContent({ className, align = "end", ...props }: React.Co
   return (
     <M.Portal>
       <M.Content align={align} sideOffset={6}
-        className={cn("z-50 min-w-48 rounded-2xl border border-line bg-card p-1.5 shadow-pop", className)} {...props} />
+        className={cn("z-50 min-w-48 glass-pop rounded-2xl p-1.5 shadow-pop", className)} {...props} />
     </M.Portal>
   );
 }

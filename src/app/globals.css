@@ -5,61 +5,89 @@
 /* ------------------------------------------------------------------
    MYNIVO Designsystem – Tokens
    ------------------------------------------------------------------ */
+/* Glas-Look: halbtransparente Flächen über einem ruhenden Farbverlauf („Aurora“).
+   Die Karten brauchen dafür kein backdrop-filter – der Hintergrund ist bereits weich,
+   das hält das Scrollen auf dem Handy flüssig. Echte Unschärfe nur bei Leisten und Overlays. */
 :root {
-  --bg: #f5f6f8;
-  --card: #ffffff;
-  --card-2: #fafbfc;
-  --fg: #17191c;
-  --muted: #70757d;
-  --line: #e6e8ec;
-  --line-strong: #d5d8de;
-  --field: #f1f2f5;
-  --primary: #6366f1;
+  --primary: #7c3aed;
+  --accent-2: #ec4899;
+  --primary-fg: #ffffff;
+  --bg: #eef0f7;
+  --card: rgb(255 255 255 / 0.62);
+  --card-2: rgb(255 255 255 / 0.45);
+  --card-edge: rgb(255 255 255 / 0.75);
+  --pop: rgb(255 255 255 / 0.9);
+  --fg: #141522;
+  --muted: #646a7d;
+  --line: rgb(20 24 48 / 0.09);
+  --line-strong: rgb(20 24 48 / 0.16);
+  --field: rgb(20 24 48 / 0.05);
+  --primary-soft: color-mix(in oklab, var(--primary) 13%, transparent);
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
-  --primary-fg: #ffffff;
-  --primary-soft: #eef0ff;
-  --success: #10b981;
-  --success-soft: #e7f8f1;
-  --warning: #f59e0b;
-  --warning-soft: #fef5e6;
-  --danger: #ef4444;
-  --danger-soft: #fdecec;
-  --info: #3b82f6;
-  --info-soft: #ebf2fe;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 1px rgb(16 24 40 / 0.03);
-  --shadow-md: 0 4px 16px -4px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
-  --shadow-lg: 0 24px 48px -12px rgb(16 24 40 / 0.18);
-  --glass: rgb(255 255 255 / 0.72);
+  --success: #0e9f6e;
+  --success-soft: color-mix(in oklab, var(--success) 13%, transparent);
+  --warning: #d97706;
+  --warning-soft: color-mix(in oklab, var(--warning) 14%, transparent);
+  --danger: #e11d48;
+  --danger-soft: color-mix(in oklab, var(--danger) 12%, transparent);
+  --info: #2563eb;
+  --info-soft: color-mix(in oklab, var(--info) 12%, transparent);
+  --aurora-strength: 26%;
+  --glow: 0 10px 28px -10px color-mix(in oklab, var(--primary) 55%, transparent);
+  --shadow-sm: 0 1px 2px rgb(20 24 48 / 0.04), 0 8px 24px -12px rgb(20 24 48 / 0.12);
+  --shadow-md: 0 12px 32px -12px rgb(20 24 48 / 0.18);
+  --shadow-lg: 0 28px 64px -16px rgb(20 24 48 / 0.28);
+  --glass: rgb(250 250 255 / 0.82);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0b0d10;
-  --card: #16191e;
-  --card-2: #1b1f25;
-  --fg: #f5f7fa;
-  --muted: #9ca3af;
-  --line: #262a31;
-  --line-strong: #323741;
-  --field: #1f2329;
-  --primary: #7c7ff3;
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-  --primary-fg: #ffffff;
-  --primary-soft: #23244a;
-  --success-soft: #0f2b22;
-  --warning-soft: #2e2410;
-  --danger-soft: #331717;
-  --info-soft: #14233d;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-md: 0 4px 16px -4px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
-  --glass: rgb(22 25 30 / 0.72);
+  --primary: #b18cff;
+  --primary-fg: #0b0716;
+  --bg: #07070f;
+  --card: rgb(255 255 255 / 0.05);
+  --card-2: rgb(255 255 255 / 0.035);
+  --card-edge: rgb(255 255 255 / 0.09);
+  --pop: rgb(22 20 36 / 0.9);
+  --fg: #f4f4fb;
+  --muted: #a3a6ba;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --field: rgb(255 255 255 / 0.06);
+  --primary-soft: color-mix(in oklab, var(--primary) 16%, transparent);
+  --series-1: #4d9bff;
+  --series-2: #ff8a4c;
+  --series-3: #2ee6b0;
+  --success: #34e3a0;
+  --warning: #ffc04d;
+  --danger: #ff5c7a;
+  --info: #5ea2ff;
+  --aurora-strength: 30%;
+  --glow: 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent), 0 0 24px -4px color-mix(in oklab, var(--primary) 70%, transparent);
+  --shadow-sm: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -14px rgb(0 0 0 / 0.7);
+  --shadow-md: 0 16px 40px -14px rgb(0 0 0 / 0.75);
+  --shadow-lg: 0 30px 70px -16px rgb(0 0 0 / 0.85);
+  --glass: rgb(14 13 26 / 0.8);
   color-scheme: dark;
 }
+
+/* Akzentfarben – hell: kräftig genug für weiße Schrift (≥ 4,5:1), dunkel: Neon mit dunkler Schrift */
+html[data-accent="magenta"] { --primary: #be185d; --accent-2: #8b5cf6; }
+html.dark[data-accent="magenta"] { --primary: #ff4fc8; }
+html[data-accent="cyan"] { --primary: #0e7490; --accent-2: #6366f1; }
+html.dark[data-accent="cyan"] { --primary: #2de2ff; }
+html[data-accent="mint"] { --primary: #047857; --accent-2: #06b6d4; }
+html.dark[data-accent="mint"] { --primary: #3dffb4; }
+html[data-accent="sunset"] { --primary: #c2410c; --accent-2: #ec4899; }
+html.dark[data-accent="sunset"] { --primary: #ff8f4a; }
+html[data-accent="blau"] { --primary: #2563eb; --accent-2: #22d3ee; }
+html.dark[data-accent="blau"] { --primary: #5c9dff; }
+html[data-accent="lime"] { --primary: #4d7c0f; --accent-2: #14b8a6; }
+html.dark[data-accent="lime"] { --primary: #c8ff4d; }
+html[data-accent="koralle"] { --primary: #be123c; --accent-2: #f59e0b; }
+html.dark[data-accent="koralle"] { --primary: #ff6b81; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -83,7 +111,7 @@
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --radius-card: 20px;
+  --radius-card: 22px;
   --radius-xl2: 16px;
   --shadow-soft: var(--shadow-sm);
   --shadow-float: var(--shadow-md);
@@ -107,6 +135,50 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
+/* Aurora: ruhender, weicher Farbverlauf in den Akzentfarben hinter allen Glasflächen */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 8% 0%, color-mix(in oklab, var(--primary) var(--aurora-strength), transparent), transparent 70%),
+    radial-gradient(45% 40% at 100% 12%, color-mix(in oklab, var(--accent-2) var(--aurora-strength), transparent), transparent 70%),
+    radial-gradient(60% 45% at 70% 105%, color-mix(in oklab, var(--primary) calc(var(--aurora-strength) * 0.8), transparent), transparent 70%),
+    radial-gradient(40% 35% at 0% 85%, color-mix(in oklab, var(--accent-2) calc(var(--aurora-strength) * 0.6), transparent), transparent 70%);
+  transform: translateZ(0);
+}
+
+/* Glaskarte: halbtransparent, heller Lichtrand oben */
+.glass-card {
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.dark .glass-card {
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Overlays (Dialoge, Menüs, Toasts): lesbar über beliebigem Inhalt */
+.glass-pop {
+  background: var(--pop);
+  border: 1px solid var(--card-edge);
+  -webkit-backdrop-filter: saturate(160%) blur(24px);
+  backdrop-filter: saturate(160%) blur(24px);
+}
+
+/* Neon-Akzente */
+.neon-glow { box-shadow: var(--glow); }
+.dark .neon-text { text-shadow: 0 0 18px color-mix(in oklab, var(--primary) 60%, transparent); }
+.dark .neon-icon { filter: drop-shadow(0 0 6px color-mix(in oklab, var(--primary) 75%, transparent)); }
+.brand-gradient {
+  background: linear-gradient(120deg, var(--primary), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* Tabellarische Ziffern für Beträge */
 .num {
   font-variant-numeric: tabular-nums;
@@ -116,8 +188,8 @@ body {
 
 .glass {
   background: var(--glass);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(170%) blur(22px);
+  backdrop-filter: saturate(170%) blur(22px);
 }
 
 /* Sichtbarer Fokus (WCAG 2.2: 2.4.7 / 2.4.13) */
@@ -197,3 +269,6 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .prose-legal li { margin: 0.25rem 0; }
 .prose-legal a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .prose-legal code { font-size: 0.9em; }
+
+/* Fortschrittsbalken leuchten im Dunkelmodus in ihrer eigenen Farbe */
+.dark .neon-bar { box-shadow: 0 0 12px -1px currentColor; }

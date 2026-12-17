@@ -22,7 +22,7 @@ export function Sidebar({ items }: { items: ModuleKey[] }) {
   };
   const nav = items.map((k) => NAV.find((n) => n.key === k)!).filter(Boolean);
   return (
-    <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line/70 bg-card/60 px-3 py-4 transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-[248px]")}>
+    <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-[var(--card-edge)] glass px-3 py-4 transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-[248px]")}>
       <div className={cn("mb-6 flex items-center px-2", collapsed ? "justify-center" : "justify-between")}>
         <Link href="/uebersicht" aria-label="MYNIVO Übersicht">{collapsed ? <LogoMark /> : <Logo />}</Link>
       </div>
@@ -32,9 +32,9 @@ export function Sidebar({ items }: { items: ModuleKey[] }) {
           return (
             <Link key={key} href={href} onClick={mark(href)} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined}
               className={cn("group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition-colors",
-                active ? "bg-primary-soft text-primary" : "text-muted hover:bg-field hover:text-fg",
+                active ? "bg-primary-soft text-primary neon-text" : "text-muted hover:bg-field hover:text-fg",
                 collapsed && "justify-center px-0")}>
-              <Icon className="size-[18px] shrink-0" aria-hidden />
+              <Icon className={cn("size-[18px] shrink-0", active && "neon-icon")} aria-hidden />
               {!collapsed && <span className="truncate">{label}</span>}
             </Link>
           );

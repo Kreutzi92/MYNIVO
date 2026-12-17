@@ -43,7 +43,7 @@ export function TopBar(props: {
   }, [props.userId]);
 
   return (
-    <header className="glass sticky top-0 z-30 border-b border-line/60 pt-safe">
+    <header className="glass sticky top-0 z-30 border-b border-[var(--card-edge)] pt-safe">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-2 px-4 lg:h-16 lg:px-8">
         <Link href="/uebersicht" className="lg:hidden" aria-label="Übersicht"><LogoMark className="size-7" /></Link>
         <div className="flex flex-1 justify-center lg:justify-start">

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("rounded-[var(--radius-card)] border border-line/60 bg-card shadow-soft", className)}
+      className={cn("glass-card rounded-[var(--radius-card)]", className)}
       {...props}
     />
   );

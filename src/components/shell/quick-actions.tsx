@@ -43,7 +43,7 @@ export function QuickActionButton({ className, variant = "fab" }: { className?: 
       <DialogTrigger asChild>
         {variant === "fab" ? (
           <button aria-label="Schnellaktionen öffnen"
-            className={cn("grid size-14 -translate-y-3 place-items-center rounded-2xl bg-primary text-primary-fg shadow-[0_8px_24px_-6px_rgb(99_102_241/0.6)] transition-transform active:scale-95", className)}>
+            className={cn("grid size-14 -translate-y-3 place-items-center rounded-2xl bg-[linear-gradient(135deg,var(--primary),var(--accent-2))] text-white shadow-[var(--glow)] ring-1 ring-white/25 transition-transform active:scale-95", className)}>
             <Plus className="size-6" strokeWidth={2.4} />
           </button>
         ) : (

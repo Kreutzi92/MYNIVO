@@ -20,15 +20,16 @@ export function BottomNav() {
     const active = path === href || path.startsWith(href + "/");
     return (
       <Link key={href} href={href} prefetch onClick={mark(href)} aria-current={active ? "page" : undefined}
-        className={cn("flex flex-1 flex-col items-center gap-1 pt-2 text-[10.5px] font-medium", active ? "text-primary" : "text-muted")}>
-        <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+        className={cn("relative flex flex-1 flex-col items-center gap-1 pt-2.5 text-[10.5px] font-medium transition-colors", active ? "text-primary" : "text-muted")}>
+        <Icon className={cn("size-[22px]", active && "neon-icon")} strokeWidth={active ? 2.2 : 1.8} aria-hidden />
         {label}
+        {active && <span aria-hidden className="absolute -bottom-0.5 h-1 w-5 rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />}
       </Link>
     );
   };
   return (
-    <nav aria-label="Hauptnavigation" className="glass fixed inset-x-0 bottom-0 z-40 border-t border-line/70 pb-safe lg:hidden">
-      <div className="mx-auto flex h-16 max-w-lg items-start px-2">
+    <nav aria-label="Hauptnavigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
+      <div className="glass-pop pointer-events-auto mx-auto flex h-16 max-w-lg items-start rounded-[26px] px-2 shadow-pop">
         {left.map(item)}
         <div className="flex flex-1 justify-center"><QuickActionButton /></div>
         {right.map(item)}

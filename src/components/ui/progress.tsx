@@ -7,11 +7,11 @@ export function Progress({ value, tone = "primary", className, label }: {
 }) {
   const reduce = useReducedMotion();
   const pct = Math.max(0, Math.min(100, value));
-  const color = { primary: "bg-primary", success: "bg-success", warning: "bg-warning", danger: "bg-danger" }[tone];
+  const color = { primary: "bg-primary text-primary", success: "bg-success text-success", warning: "bg-warning text-warning", danger: "bg-danger text-danger" }[tone];
   return (
     <div role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}
       className={cn("h-2 w-full overflow-hidden rounded-full bg-field", className)}>
-      <motion.div className={cn("h-full rounded-full", color)}
+      <motion.div className={cn("neon-bar h-full rounded-full", color)}
         initial={reduce ? false : { width: 0 }} animate={{ width: `${pct}%` }}
         transition={{ type: "spring", stiffness: 120, damping: 20 }} />
     </div>

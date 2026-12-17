@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <AppDataProvider params={dataParams(ctx)}>
     <div className="flex min-h-dvh">
-      <MotionPrefs reduced={ctx.settings.reduced_motion} theme={ctx.settings.theme} />
+      <MotionPrefs reduced={ctx.settings.reduced_motion} theme={ctx.settings.theme} accent={ctx.settings.accent} />
       <Sidebar items={nav} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { ACCENT_KEYS } from "@/lib/accents";
 import { getAppContext } from "@/lib/server/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbError, formToObject, parseForm, type ActionResult } from "@/lib/server/actions";
@@ -89,6 +90,7 @@ export async function signOutOthers(): Promise<ActionResult> {
 export async function savePreferences(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const p = parseForm(z.object({
     theme: z.enum(["system", "light", "dark"]),
+    accent: z.enum(ACCENT_KEYS),
     reduced_motion: zBool,
     week_start: z.coerce.number().int().min(0).max(6),
     federal_state: z.enum(["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"]),

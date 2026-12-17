@@ -1,5 +1,6 @@
 "use client";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
+import { ACCENTS, applyAccent } from "@/lib/accents";
 import { useTheme } from "next-themes";
 import { Field, Select } from "@/components/ui/input";
 import { ActionForm, SubmitButton, fieldError } from "@/components/forms/form-kit";
@@ -13,7 +14,7 @@ export const FEDERAL_STATES: Record<string, string> = {
 };
 const TIMEZONES = ["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "Europe/London", "Europe/Madrid", "Europe/Istanbul", "America/New_York", "Asia/Dubai", "UTC"];
 
-type Prefs = { theme: string; reduced_motion: boolean; week_start: number; federal_state: string; finance_month_start_day: number; timezone: string };
+type Prefs = { theme: string; accent: string; reduced_motion: boolean; week_start: number; federal_state: string; finance_month_start_day: number; timezone: string };
 
 export function AppearanceSettings({ initial }: { initial: Prefs }) {
   const { setTheme } = useTheme();
@@ -31,6 +32,20 @@ export function AppearanceSettings({ initial }: { initial: Prefs }) {
                 </label>
               ))}
             </fieldset>
+            <p className="mb-2 mt-5 text-sm font-medium">Akzentfarbe</p>
+            <fieldset className="grid grid-cols-4 gap-2 sm:grid-cols-8" aria-label="Akzentfarbe">
+              {ACCENTS.map((a) => (
+                <label key={a.key} className="group flex cursor-pointer flex-col items-center gap-1.5 text-[11.5px] text-muted has-[:checked]:text-fg">
+                  <input type="radio" name="accent" value={a.key} defaultChecked={initial.accent === a.key} className="peer sr-only" onChange={() => applyAccent(a.key)} />
+                  <span aria-hidden className="grid size-11 place-items-center rounded-2xl text-white ring-offset-2 ring-offset-[var(--bg)] transition peer-checked:ring-2 peer-checked:ring-[var(--fg)] peer-focus-visible:ring-2 peer-focus-visible:ring-primary"
+                    style={{ background: `linear-gradient(135deg, ${a.light}, ${a.second})`, boxShadow: `0 6px 18px -6px ${a.dark}` }}>
+                    <Check className="size-4 opacity-0 transition group-has-[:checked]:opacity-100" />
+                  </span>
+                  {a.label}
+                </label>
+              ))}
+            </fieldset>
+            <p className="mt-2 text-[12.5px] text-muted">Wirkt sofort zur Vorschau, gespeichert wird mit „Speichern“. Im Dunkelmodus leuchten die Farben im Neon-Stil.</p>
             <label className="mt-4 flex items-start gap-3 text-sm">
               <input type="checkbox" name="reduced_motion" defaultChecked={initial.reduced_motion} className="mt-0.5 size-4 accent-[var(--primary)]" />
               <span><span className="font-medium">Bewegungen reduzieren</span><br /><span className="text-muted">Animationen werden auf ein Minimum reduziert.</span></span>

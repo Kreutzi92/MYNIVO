@@ -16,7 +16,7 @@ export function DialogContent({ title, description, children, className, wide }:
       <D.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-[fadeIn_.15s_ease-out]" />
       <D.Content
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-[24px] border border-line bg-card p-5 pb-safe shadow-pop outline-none",
+          "fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-[24px] glass-pop p-5 pb-safe shadow-pop outline-none",
           "md:inset-auto md:left-1/2 md:top-1/2 md:w-full md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[24px] md:pb-5",
           wide ? "md:max-w-2xl" : "md:max-w-md",
           className,

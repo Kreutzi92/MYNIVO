@@ -8,7 +8,7 @@ export function Providers({ children, reducedMotion }: { children: React.ReactNo
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
         {children}
-        <Toaster position="top-center" toastOptions={{ classNames: { toast: "!rounded-2xl !border-line !bg-card !text-fg !shadow-pop" } }} />
+        <Toaster position="top-center" toastOptions={{ classNames: { toast: "glass-pop !rounded-2xl !bg-[var(--pop)] !border-[var(--card-edge)] !text-fg !shadow-pop" } }} />
       </MotionConfig>
     </ThemeProvider>
   );
