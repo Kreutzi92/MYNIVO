@@ -58,7 +58,7 @@ test("Ein Bereich: Gemeinsames + eigenes Privates, Partner sieht nur Gemeinsames
   // Finanz-Übersicht: gemeinsam groß, privater Spielraum getrennt
   await a.page.goto("/finanzen");
   await expect(a.page.getByText("Gemeinsam frei bis")).toBeVisible();
-  await expect(a.page.getByRole("link", { name: "Dein privater Spielraum" })).toContainText("nur für dich sichtbar");
+  await expect(a.page.getByRole("link", { name: "Dein privater Spielraum" })).toContainText("Nur für dich sichtbar");
   await expect(a.page.getByRole("link", { name: "Fixkosten und Abos" })).toContainText("967,99 €");
 
   // Ben sieht das Gemeinsame, aber nichts Privates von Anna
