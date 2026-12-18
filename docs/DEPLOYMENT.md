@@ -52,6 +52,25 @@ Authentication → **Multi-Factor** → TOTP aktiviert lassen.
 - Registrieren → Bestätigungsmail → Onboarding → Übersicht.
 - Auf dem iPhone in Safari öffnen → Teilen → **Zum Home-Bildschirm**: MYNIVO startet wie eine App.
 
+## 6. Push-Benachrichtigungen (optional, empfohlen)
+
+Ohne diesen Schritt funktioniert alles, Hinweise erscheinen dann nur in der Glocke.
+
+1. **Schlüssel erzeugen** (einmalig, am Rechner): `npx web-push generate-vapid-keys`
+   und ein langes Zufallsgeheimnis, z. B. `openssl rand -base64 32`.
+2. **Vercel → Settings → Environment Variables** (Production), danach neu deployen:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = Public Key
+   - `VAPID_PRIVATE_KEY` = Private Key (geheim)
+   - `VAPID_SUBJECT` = `mailto:deine-adresse@…`
+   - `PUSH_DISPATCH_SECRET` = das Zufallsgeheimnis (geheim)
+3. **Supabase → SQL Editor** (Werte einsetzen, nichts davon ins Repo):
+   ```sql
+   select vault.create_secret('https://<deine-app>.vercel.app/api/push/dispatch', 'push_dispatch_url');
+   select vault.create_secret('<dasselbe Zufallsgeheimnis>', 'push_dispatch_secret');
+   ```
+4. In der App: **Einstellungen → Benachrichtigungen → Push auf diesem Gerät** einschalten, „Test-Push senden“.
+   iPhone: zuerst in Safari „Zum Home-Bildschirm“, dann die App von dort öffnen (iOS 16.4+).
+
 ## Sicherheit
 - `SUPABASE_SECRET_KEY` umgeht die Zeilenrechte (RLS) und wird nur serverseitig für die Kontolöschung genutzt.
   Nie in den Code, nie mit `NEXT_PUBLIC_` beginnend.

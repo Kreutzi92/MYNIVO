@@ -4,7 +4,7 @@ import { NotificationSettings } from "./client";
 export const metadata = { title: "Benachrichtigungen" };
 
 export default async function NotificationSettingsPage() {
-  const { settings } = await getAppContext();
+  const { settings, level, household } = await getAppContext();
   const prefs = (settings.notification_prefs ?? {}) as Record<string, boolean>;
-  return <NotificationSettings prefs={prefs} />;
+  return <NotificationSettings prefs={prefs} adult={!household || level >= 3} />;
 }

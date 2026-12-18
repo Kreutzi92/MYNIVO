@@ -7,6 +7,12 @@ test.beforeAll(async () => { anna = await makeUser("Anna"); });
 test.afterAll(async () => { await cleanup(anna); });
 
 const isoIn = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+function addMonths(iso: string, n: number) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const t = y * 12 + (m - 1) + n, ny = Math.floor(t / 12), nm = t % 12;
+  const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(ny, nm, Math.min(d, last))).toISOString().slice(0, 10);
+}
 const de = (iso: string) => iso.split("-").reverse().join(".");
 
 test("Kfz-Versicherung: einmal eintragen, überall sichtbar", async ({ browser }) => {
@@ -21,10 +27,9 @@ test("Kfz-Versicherung: einmal eintragen, überall sichtbar", async ({ browser }
   await a.page.getByRole("button", { name: "Versicherung übernehmen" }).click();
   const dlg = a.page.getByRole("dialog");
   await expect(dlg.locator("#ra")).toHaveValue("480,00");
-  const deadline = isoIn(14);
-  const [y, m] = deadline.split("-").map(Number);
-  const lastDay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); // letzter Kündigungstag: Monatsende (≤ 30 Tage)
-  const end = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10); // Vertragsende einen Monat später
+  // Vertragsende = in 14 Tagen + 1 Monat → letzter Kündigungstag liegt in ~2 Wochen (unabhängig vom Testdatum)
+  const end = addMonths(isoIn(14), 1);
+  const lastDay = addMonths(end, -1);
   await dlg.locator("#rce").fill(end);
   await dlg.getByRole("button", { name: "Speichern" }).click();
   await expect(a.page.getByText("Fixkosten gespeichert.")).toBeVisible();

@@ -1,6 +1,7 @@
 import { getAppContext } from "@/lib/server/context";
 import { PageHeader } from "@/components/shell/page-header";
 import { NotificationList } from "./client";
+import { PushHint } from "@/components/push-hint";
 
 export const metadata = { title: "Benachrichtigungen" };
 
@@ -13,6 +14,7 @@ export default async function NotificationsPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader title="Benachrichtigungen" subtitle="Erinnerungen, Fristen und Neuigkeiten aus deinen Haushalten" />
+      <PushHint />
       <NotificationList items={data ?? []} />
     </div>
   );

@@ -15,7 +15,8 @@
     "db:start": "supabase start -x vector,logflare,edge-runtime,imgproxy,studio,postgres-meta,supavisor",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript 2>/dev/null > src/lib/supabase/database.types.ts",
-    "seed:demo": "node scripts/seed-demo.mjs"
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "e2e:push-cert": "mkdir -p tests/e2e/.push-cert && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout tests/e2e/.push-cert/key.pem -out tests/e2e/.push-cert/cert.pem"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -43,6 +44,7 @@
     "server-only": "^0.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,6 +54,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^6.3.1",
     "dotenv": "^18.0.10",
     "eslint": "^10",

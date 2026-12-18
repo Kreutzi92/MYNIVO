@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createClient } from "@/lib/supabase/client";
+import { syncPush } from "@/lib/push/client";
 import { subscribeAuthed } from "@/lib/supabase/realtime";
 import { getQueryClient, invalidateAppData, persister } from "@/lib/data/query-client";
 import type { DataParams } from "@/lib/data/params";
@@ -40,6 +41,9 @@ export function AppDataProvider({ params, children }: { params: DataParams; chil
     });
     return () => { clearTimeout(t); stop(); };
   }, [params.userId]);
+
+  // Push: Worker aktuell halten und das Gerät dem angemeldeten Konto zuordnen (falls schon erlaubt)
+  useEffect(() => { syncPush().catch(() => {}); }, [params.userId]);
 
   // Erinnerungen (Kündigungsfristen, HU, Fälligkeiten …) einmal am Tag erzeugen – nicht erst, wenn jemand die Glocke öffnet
   useEffect(() => {

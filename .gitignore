@@ -42,3 +42,4 @@ yarn-error.log*
 next-env.d.ts
 mynivo-stand.tar.gz
 design-preview/
+tests/e2e/.push-cert/

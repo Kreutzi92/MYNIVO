@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { INVITE_COOKIE, INVITE_COOKIE_OPTS, inviteTokenFromPath } from "@/lib/invite-memory";
 
-const PUBLIC_PATHS = ["/anmelden", "/registrieren", "/passwort-vergessen", "/auth", "/datenschutz", "/impressum", "/offline"];
+const PUBLIC_PATHS = ["/api/push/dispatch", "/anmelden", "/registrieren", "/passwort-vergessen", "/auth", "/datenschutz", "/impressum", "/offline"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

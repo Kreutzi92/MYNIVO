@@ -113,12 +113,24 @@ export async function saveModulesAndOrder(enabled: string[], order: string[]): P
   return error ? dbError(error) : ok("Navigation gespeichert.");
 }
 
-const PREF_KEYS = ["budget", "tasks", "events", "household", "health", "documents", "vehicles"] as const;
+const PREF_KEYS = ["budget", "tasks", "events", "household", "health", "documents", "vehicles",
+  "act_events", "act_tasks", "act_shopping", "act_finance", "act_documents"] as const;
 export async function saveNotificationPrefs(prefs: Record<string, boolean>): Promise<ActionResult> {
   const clean = Object.fromEntries(PREF_KEYS.map((k) => [k, prefs[k] !== false]));
   const ctx = await getAppContext();
   const { error } = await ctx.supabase.from("user_settings").update({ notification_prefs: clean }).eq("user_id", ctx.user.id);
   return error ? dbError(error) : ok("Gespeichert.");
+}
+
+/** Test-Push an die eigenen Geräte – geht denselben Weg wie jede echte Benachrichtigung (DB → Trigger → Push). */
+export async function sendTestPush(): Promise<ActionResult> {
+  const ctx = await getAppContext();
+  const { count } = await ctx.supabase.from("push_subscriptions").select("id", { count: "exact", head: true });
+  if (!count) return { ok: false, error: "Auf diesem Konto ist noch kein Gerät für Push angemeldet." };
+  const { error } = await ctx.supabase.from("notifications").insert({
+    user_id: ctx.user.id, type: "system.test", title: "Push funktioniert 🎉", body: "So erfährst du, wenn deine Familie etwas einträgt.", link: "/einstellungen/benachrichtigungen",
+  });
+  return error ? dbError(error) : ok(`Test an ${count} Gerät${count === 1 ? "" : "e"} geschickt.`);
 }
 
 export async function setAiConsent(consent: boolean): Promise<ActionResult> {

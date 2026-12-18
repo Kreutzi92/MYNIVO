@@ -831,6 +831,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"failures": number,"id": string,"last_success_at": string | null,"p256dh": string,"user_agent": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"failures"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"user_agent"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"failures"?: number,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"user_agent"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"recipe_ingredients": {
                   Row: {
                     "id": string,"name": string,"position": number,"product_id": string | null,"quantity": number | null,"recipe_id": string,"unit": string | null
@@ -1354,6 +1368,9 @@ isOneToOne: false
                            },
 "receive_expected_income":
 { Args: { "p_account": string,"p_amount_cents": number,"p_booked_on"?: string,"p_id": string,"p_idempotency_key"?: string }; Returns: string
+                           },
+"register_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent"?: string }; Returns: undefined
                            },
 "remove_member":
 { Args: { "p_household": string,"p_user": string }; Returns: undefined
