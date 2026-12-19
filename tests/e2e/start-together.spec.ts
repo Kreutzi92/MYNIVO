@@ -28,6 +28,6 @@ test("Startet zusammen: Schritte haken sich ab, Karte lässt sich ausblenden", a
   await card.getByRole("button", { name: "Startet zusammen ausblenden" }).click();
   await expect(card).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Guten|Hallo|Gute/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Willkommen zurück/ })).toBeVisible();
   await expect(card).toHaveCount(0);
 });

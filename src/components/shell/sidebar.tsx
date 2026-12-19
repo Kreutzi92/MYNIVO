@@ -1,49 +1,55 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
+import { Search, Settings } from "lucide-react";
 import { usePendingPath } from "./use-pending-path";
-import { useEffect, useState } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import { LogoMark } from "@/components/brand/logo";
 import { NAV, type ModuleKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
+/** Schwebende, dunkle Icon-Leiste (Desktop). Beschriftung erscheint beim Zeigen/Fokussieren. */
 export function Sidebar({ items }: { items: ModuleKey[] }) {
   const [path, mark] = usePendingPath();
-  const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- einmaliges Lesen der lokalen Präferenz
-    setCollapsed(localStorage.getItem("mynivo-sidebar") === "1");
-  }, []);
-  const toggle = () => {
-    setCollapsed((c) => {
-      localStorage.setItem("mynivo-sidebar", c ? "0" : "1");
-      return !c;
-    });
+  const [tip, setTip] = useState<{ label: string; top: number; left: number } | null>(null);
+  const show = (label: string) => (e: React.SyntheticEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2, left: r.right + 14 });
   };
-  const nav = items.map((k) => NAV.find((n) => n.key === k)!).filter(Boolean);
+  const nav = items.filter((k) => k !== "settings").map((k) => NAV.find((n) => n.key === k)!).filter(Boolean);
+  const bottom = [
+    { key: "search", href: "/suche", label: "Suche", icon: Search },
+    { key: "settings", href: "/einstellungen", label: "Einstellungen", icon: Settings },
+  ];
+  const item = ({ key, href, label, icon: Icon }: { key: string; href: string; label: string; icon: typeof Search }) => {
+    const active = path === href || path.startsWith(href + "/");
+    return (
+      <Link key={key} href={href} onClick={mark(href)} aria-label={label} aria-current={active ? "page" : undefined}
+        onMouseEnter={show(label)} onFocus={show(label)} onMouseLeave={() => setTip(null)} onBlur={() => setTip(null)}
+        className={cn("group relative grid size-11 shrink-0 place-items-center rounded-full transition",
+          active ? "bg-white text-[#1b1733] shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--primary)_80%,transparent)]" : "text-[var(--ink-muted)] hover:bg-white/10 hover:text-white")}>
+        <Icon className={cn("size-[19px]", active && "text-primary")} aria-hidden />
+      </Link>
+    );
+  };
   return (
-    <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-[var(--card-edge)] glass px-3 py-4 transition-[width] duration-200 lg:flex", collapsed ? "w-[72px]" : "w-[248px]")}>
-      <div className={cn("mb-6 flex items-center px-2", collapsed ? "justify-center" : "justify-between")}>
-        <Link href="/uebersicht" aria-label="MYNIVO Übersicht">{collapsed ? <LogoMark /> : <Logo />}</Link>
+    <aside className="sticky top-0 z-40 hidden h-dvh shrink-0 p-3 pr-0 lg:block">
+      <div className="ink flex h-full w-[68px] flex-col items-center rounded-[30px] py-4">
+        <Link href="/uebersicht" aria-label="MYNIVO Übersicht" className="mb-5 rounded-2xl transition hover:scale-105">
+          <LogoMark className="size-10" title="" />
+        </Link>
+        <nav aria-label="Hauptnavigation" className="flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-1 [scrollbar-width:none]">
+          {nav.map(item)}
+        </nav>
+        <div className="mt-3 flex flex-col items-center gap-1.5 border-t border-[var(--ink-line)] pt-3">
+          {bottom.map(item)}
+        </div>
       </div>
-      <nav aria-label="Hauptnavigation" className="flex-1 space-y-0.5 overflow-y-auto">
-        {nav.map(({ key, href, label, icon: Icon }) => {
-          const active = path === href || path.startsWith(href + "/");
-          return (
-            <Link key={key} href={href} onClick={mark(href)} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined}
-              className={cn("group flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition-colors",
-                active ? "bg-primary-soft text-primary neon-text" : "text-muted hover:bg-field hover:text-fg",
-                collapsed && "justify-center px-0")}>
-              <Icon className={cn("size-[18px] shrink-0", active && "neon-icon")} aria-hidden />
-              {!collapsed && <span className="truncate">{label}</span>}
-            </Link>
-          );
-        })}
-      </nav>
-      <button onClick={toggle} className={cn("mt-2 flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] text-muted hover:bg-field hover:text-fg", collapsed && "justify-center px-0")}
-        aria-label={collapsed ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"}>
-        {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <><PanelLeftClose className="size-[18px]" /> Einklappen</>}
-      </button>
+      {tip && (
+        <span role="tooltip" style={{ top: tip.top, left: tip.left }}
+          className="pointer-events-none fixed z-[60] -translate-y-1/2 whitespace-nowrap rounded-lg bg-[#1b1733] px-2.5 py-1.5 text-[12.5px] font-medium text-white shadow-lg [animation:fadeIn_.12s_ease-out]">
+          {tip.label}
+        </span>
+      )}
     </aside>
   );
 }

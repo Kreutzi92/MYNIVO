@@ -13,7 +13,7 @@
   --accent-2: #ec4899;
   --primary-fg: #ffffff;
   --bg: #eef0f7;
-  --card: rgb(255 255 255 / 0.62);
+  --card: rgb(255 255 255 / 0.74);
   --card-2: rgb(255 255 255 / 0.45);
   --card-edge: rgb(255 255 255 / 0.75);
   --pop: rgb(255 255 255 / 0.9);
@@ -111,7 +111,8 @@ html.dark[data-accent="koralle"] { --primary: #ff6b81; }
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --radius-card: 22px;
+  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+  --radius-card: 24px;
   --radius-xl2: 16px;
   --shadow-soft: var(--shadow-sm);
   --shadow-float: var(--shadow-md);
@@ -168,13 +169,51 @@ body::before {
 }
 
 /* Glaskarte: halbtransparent, heller Lichtrand oben */
-.glass-card {
+@utility glass-card {
   background: var(--card);
   border: 1px solid var(--card-edge);
   box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  &:where(.dark, .dark *) {
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
 }
-.dark .glass-card {
-  box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.06);
+
+/* Dunkle Akzentkarte („Live“-Karte, Navigationsleiste) – in beiden Modi dunkel */
+.ink {
+  --ink-fg: #f4f3fb;
+  --ink-muted: rgb(244 243 251 / 0.62);
+  --ink-line: rgb(255 255 255 / 0.09);
+  --ink-tile: rgb(255 255 255 / 0.06);
+  color: var(--ink-fg);
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--primary) 38%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--accent-2) 22%, transparent), transparent 65%),
+    linear-gradient(165deg, #1b1733, #0d0b1c);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 24px 60px -24px color-mix(in oklab, var(--primary) 55%, rgb(0 0 0 / 0.6)), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.dark .ink {
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in oklab, var(--primary) 30%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in oklab, var(--accent-2) 16%, transparent), transparent 65%),
+    linear-gradient(165deg, #191630, #0c0a18);
+  border-color: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+/* Feines Raster wie auf einem Monitor – Hintergrund für Mini-Diagramme in .ink */
+.ink-grid {
+  background-color: rgb(255 255 255 / 0.03);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+/* Serif-Akzent in Überschriften */
+.accent-word {
+  font-family: var(--font-instrument), ui-serif, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--primary);
 }
 
 /* Overlays (Dialoge, Menüs, Toasts): lesbar über beliebigem Inhalt */
@@ -203,7 +242,7 @@ body::before {
   letter-spacing: -0.01em;
 }
 
-.glass {
+@utility glass {
   background: var(--glass);
   -webkit-backdrop-filter: saturate(170%) blur(22px);
   backdrop-filter: saturate(170%) blur(22px);

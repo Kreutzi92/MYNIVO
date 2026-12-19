@@ -3,7 +3,7 @@ import { useDashboardData, useDashboardLayout } from "@/lib/data/hooks";
 import { useDataParams } from "@/components/providers/app-data";
 import { renderWidget } from "@/components/dashboard/widgets";
 import { DashboardGrid } from "@/components/dashboard/grid";
-import { DashboardHero } from "@/components/dashboard/hero";
+import { DashboardHero, heroTypes } from "@/components/dashboard/hero";
 import { StartTogether } from "@/components/dashboard/start-together";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { LoadError } from "@/components/shell/load-error";
@@ -22,11 +22,13 @@ export function DashboardView() {
       .filter((w) => widgetDef(w.widget_type) && p.enabledModules.includes(widgetDef(w.widget_type)!.module));
   }
   const visible = widgets.filter((w) => !w.hidden).map((w) => w.widget_type);
-  const { data, isError } = useDashboardData(layout.data ? visible : []);
+  // Kopfbereich (Kennzahlen, „Euer Tag“) braucht ein paar Daten zusätzlich zu den sichtbaren Widgets
+  const types = layout.data ? [...new Set([...visible, ...heroTypes(p)])].sort() : [];
+  const { data, isError } = useDashboardData(types);
 
-  const header = <DashboardHero scope={scope} />;
+  const header = <DashboardHero scope={scope} data={data} />;
   if (layout.isError || isError) return <div>{header}<LoadError /></div>;
-  if (!layout.data || (visible.length > 0 && !data)) return <div>{header}<PageSkeleton header={false} /></div>;
+  if (!layout.data || (types.length > 0 && !data)) return <div>{header}<PageSkeleton header={false} /></div>;
 
   const nodes = Object.fromEntries(visible.map((t) => [t, data ? renderWidget(t, { data, scope, userId: p.userId }) : null]));
   return (
